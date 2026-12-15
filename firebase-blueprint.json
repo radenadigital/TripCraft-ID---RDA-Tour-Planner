@@ -1,0 +1,220 @@
+{
+  "entities": {
+    "TripSummary": {
+      "title": "TripSummary",
+      "description": "Metadata and calculated cost summary of a saved or archived tour plan owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user who owns this trip plan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripTitle": {
+          "type": "string",
+          "description": "Title of the tour package.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "tripDestination": {
+          "type": "string",
+          "description": "Primary destination city or area.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "tripDate": {
+          "type": "string",
+          "description": "Departure date in YYYY-MM-DD format.",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "tripEndDate": {
+          "type": "string",
+          "description": "Return date in YYYY-MM-DD format.",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "departureTime": {
+          "type": "string",
+          "description": "Departure time in 24h HH:MM format.",
+          "minLength": 0,
+          "maxLength": 10
+        },
+        "returnTime": {
+          "type": "string",
+          "description": "Estimated return time in 24h HH:MM format.",
+          "minLength": 0,
+          "maxLength": 10
+        },
+        "tripDays": {
+          "type": "number",
+          "description": "Total duration in days (1-60)."
+        },
+        "tripNights": {
+          "type": "number",
+          "description": "Total duration in nights (0-60)."
+        },
+        "payingPax": {
+          "type": "number",
+          "description": "Number of paying participants (2-10000)."
+        },
+        "freePax": {
+          "type": "number",
+          "description": "Number of free committee/crew participants (0-1000)."
+        },
+        "finalGrandTotal": {
+          "type": "number",
+          "description": "Final rounded grand total budget in IDR."
+        },
+        "finalPerPax": {
+          "type": "number",
+          "description": "Estimated cost per paying participant in IDR."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Total count of budget line items."
+        },
+        "routeCount": {
+          "type": "number",
+          "description": "Total count of planned routes and alternatives."
+        },
+        "rosterCount": {
+          "type": "number",
+          "description": "Total count of vehicle/participant roster entries."
+        },
+        "isArchived": {
+          "type": "boolean",
+          "description": "Whether the trip plan is currently placed in the archive."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the trip record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the trip record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "tripTitle",
+        "tripDestination",
+        "tripDate",
+        "tripEndDate",
+        "departureTime",
+        "returnTime",
+        "tripDays",
+        "tripNights",
+        "payingPax",
+        "freePax",
+        "finalGrandTotal",
+        "finalPerPax",
+        "itemCount",
+        "routeCount",
+        "rosterCount",
+        "isArchived",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TripSnapshot": {
+      "title": "TripSnapshot",
+      "description": "Full detailed tour planner state (notes, commission rules, budget items, routes, itinerary days, and vehicle roster) stored as native Firestore maps and bounded lists.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the parent TripSummary ownerId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripNotes": {
+          "type": "string",
+          "description": "Meeting point instructions and trip notes.",
+          "minLength": 0,
+          "maxLength": 5000
+        },
+        "commissionType": {
+          "type": "string",
+          "description": "Commission calculation mode.",
+          "enum": ["percent", "per_pax", "fixed_total"],
+          "maxLength": 20
+        },
+        "commissionValue": {
+          "type": "number",
+          "description": "Commission numeric value."
+        },
+        "contingencyType": {
+          "type": "string",
+          "description": "Contingency reserve calculation mode.",
+          "enum": ["percent", "fixed_total"],
+          "maxLength": 20
+        },
+        "contingencyValue": {
+          "type": "number",
+          "description": "Contingency numeric value."
+        },
+        "roundingMode": {
+          "type": "string",
+          "description": "Per-participant price rounding increment.",
+          "enum": ["none", "1000", "5000", "10000"],
+          "maxLength": 10
+        },
+        "items": {
+          "type": "object",
+          "description": "Categorized cost items map (transport, accommodation, tickets, consumption), max 50 items per category."
+        },
+        "routes": {
+          "type": "array",
+          "description": "List of departure and return route options (max 20)."
+        },
+        "itineraryDays": {
+          "type": "array",
+          "description": "List of daily itinerary objects { day, activities } (max 30)."
+        },
+        "roster": {
+          "type": "array",
+          "description": "List of touring vehicle and participant roster entries (max 100)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the snapshot update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "tripNotes",
+        "commissionType",
+        "commissionValue",
+        "contingencyType",
+        "contingencyValue",
+        "roundingMode",
+        "items",
+        "routes",
+        "itineraryDays",
+        "roster",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/trips/{tripId}": {
+      "schema": {
+        "$ref": "#/entities/TripSummary"
+      },
+      "description": "Saved and archived tour plan summaries partitioned by ownerId."
+    },
+    "/trips/{tripId}/snapshots/{snapshotId}": {
+      "schema": {
+        "$ref": "#/entities/TripSnapshot"
+      },
+      "description": "Full structured tour plan state (snapshotId = 'current') protected by Master Gate ownership check against parent TripSummary."
+    }
+  }
+}

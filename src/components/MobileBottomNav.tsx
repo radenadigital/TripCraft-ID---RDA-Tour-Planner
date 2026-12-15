@@ -1,5 +1,5 @@
 import React from 'react';
-import { Calculator, Compass, FileText, Percent, Users } from 'lucide-react';
+import { Archive, Calculator, Compass, FileText, Percent, Users } from 'lucide-react';
 import { NavTab } from '../types/trip';
 
 interface MobileBottomNavProps {
@@ -7,6 +7,7 @@ interface MobileBottomNavProps {
   onSelectTab: (tab: NavTab) => void;
   itemCount: number;
   rosterCount: number;
+  archiveCount?: number;
 }
 
 const MOBILE_TABS: {
@@ -16,23 +17,30 @@ const MOBILE_TABS: {
 }[] = [
   { id: 'info', label: 'Info', Icon: Compass },
   { id: 'budget', label: 'Biaya', Icon: Calculator },
-  { id: 'roster', label: 'Rombongan', Icon: Users },
+  { id: 'roster', label: 'Grup', Icon: Users },
   { id: 'commission', label: 'Komisi', Icon: Percent },
-  { id: 'summary', label: 'Ringkasan', Icon: FileText },
+  { id: 'summary', label: 'Hasil', Icon: FileText },
+  { id: 'archive', label: 'Arsip', Icon: Archive },
 ];
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = React.memo(
-  ({ activeTab, onSelectTab, itemCount, rosterCount }) => {
+  ({ activeTab, onSelectTab, itemCount, rosterCount, archiveCount = 0 }) => {
     return (
       <nav
         aria-label="Navigasi seluler"
         className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#FFFBF2]/95 dark:bg-[#1E050B]/95 backdrop-blur-md border-t border-amber-300/75 dark:border-amber-500/25 pb-safe"
       >
-        <div className="grid grid-cols-5 h-16 max-w-lg mx-auto">
+        <div className="grid grid-cols-6 h-16 max-w-lg mx-auto">
           {MOBILE_TABS.map(({ id, label, Icon }) => {
             const isActive = activeTab === id;
             const badgeCount =
-              id === 'budget' ? itemCount : id === 'roster' ? rosterCount : 0;
+              id === 'budget'
+                ? itemCount
+                : id === 'roster'
+                ? rosterCount
+                : id === 'archive'
+                ? archiveCount
+                : 0;
             return (
               <button
                 key={id}

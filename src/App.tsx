@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import { ArchiveSection } from './components/ArchiveSection';
 import { BudgetItemsSection } from './components/BudgetItemsSection';
 import { CommissionSection } from './components/CommissionSection';
 import { Header, WorkspaceToolbar } from './components/Header';
@@ -9,6 +11,19 @@ import { ResetModal } from './components/ResetModal';
 import { RosterSection } from './components/RosterSection';
 import { SummaryPanel } from './components/SummaryPanel';
 import { TripInfoSection } from './components/TripInfoSection';
+import { auth, signInWithGoogle, signOutUser } from './firebase';
+import {
+  clearLocalTrips,
+  deleteCloudTrip,
+  deleteLocalTrip,
+  listCloudTrips,
+  listLocalTrips,
+  loadCloudTripState,
+  saveCloudTrip,
+  saveLocalTrip,
+  toggleCloudTripArchive,
+  toggleLocalTripArchive,
+} from './services/tripArchiveService';
 import { generateTripPdf } from './utils/pdfExport';
 import {
   CostCategory,
@@ -17,6 +32,7 @@ import {
   NavTab,
   QuickPreset,
   RosterEntry,
+  SavedTripRecord,
   TripPlanState,
 } from './types/trip';
 import {
@@ -77,6 +93,26 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
+  // Firebase Auth & Archive state
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [archiveRecords, setArchiveRecords] = useState<SavedTripRecord[]>(() =>
+    listLocalTrips()
+  );
+  const [localPendingCount, setLocalPendingCount] = useState<number>(
+    () => listLocalTrips().length
+  );
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [activeRecordMeta, setActiveRecordMeta] = useState<{
+    id: string;
+    source: 'cloud' | 'local';
+  } | null>(null);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+
+  if (fatalError) {
+    throw fatalError;
+  }
+
   const [isDark, setIsDark] = useState<boolean>(() => {
     if (typeof document !== 'undefined') {
       return document.documentElement.classList.contains('dark');
@@ -120,6 +156,59 @@ export default function App() {
       setToastMessage(null);
     }, 2800);
   }, []);
+
+  const surfaceFirestoreFailure = useCallback((error: unknown) => {
+    if (error instanceof Error) {
+      try {
+        const parsed = JSON.parse(error.message) as { operationType?: string };
+        if (parsed && parsed.operationType) {
+          setFatalError(error);
+          return;
+        }
+      } catch {
+        // non-Firestore JSON error
+      }
+    }
+    showToast('Gagal memproses operasi arsip. Coba lagi sebentar.');
+  }, [showToast]);
+
+  // Auth listener
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthReady(true);
+    });
+    return unsub;
+  }, []);
+
+  // Load archive records whenever auth state resolves
+  const refreshArchiveList = useCallback(
+    async (userOverride?: User | null) => {
+      const targetUser = userOverride !== undefined ? userOverride : authUser;
+      setLocalPendingCount(listLocalTrips().length);
+
+      if (!targetUser) {
+        setArchiveRecords(listLocalTrips());
+        return;
+      }
+
+      setArchiveBusy(true);
+      try {
+        const cloudRows = await listCloudTrips(targetUser.uid);
+        setArchiveRecords(cloudRows);
+      } catch (err) {
+        surfaceFirestoreFailure(err);
+      } finally {
+        setArchiveBusy(false);
+      }
+    },
+    [authUser, surfaceFirestoreFailure]
+  );
+
+  useEffect(() => {
+    if (!authReady) return;
+    void refreshArchiveList(authUser);
+  }, [authReady, authUser, refreshArchiveList]);
 
   const calc = useMemo(() => calculateTripTotals(state), [state]);
 
@@ -253,14 +342,249 @@ export default function App() {
 
   const handleLoadDemo = useCallback(() => {
     setState(getDemoState());
+    setActiveRecordMeta(null);
     showToast('Contoh simulasi paket wisata Bandung dimuat!');
   }, [showToast]);
 
   const handleConfirmReset = useCallback(() => {
     setState(getBlankResetState());
+    setActiveRecordMeta(null);
     setIsResetModalOpen(false);
     showToast('Semua data berhasil direset ke awal.');
   }, [showToast]);
+
+  // Archive / History Handlers
+  const handleSignInGoogle = useCallback(async () => {
+    setArchiveBusy(true);
+    try {
+      const signedInUser = await signInWithGoogle();
+      showToast(`Masuk sebagai ${signedInUser.displayName || signedInUser.email}.`);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        showToast('Proses masuk dibatalkan.');
+      } else {
+        showToast('Gagal masuk dengan Google. Periksa izin popup browser Anda.');
+      }
+    } finally {
+      setArchiveBusy(false);
+    }
+  }, [showToast]);
+
+  const handleSignOut = useCallback(async () => {
+    setArchiveBusy(true);
+    try {
+      await signOutUser();
+      setActiveRecordMeta(null);
+      showToast('Anda keluar dari akun Google. Beralih ke arsip lokal.');
+    } catch {
+      showToast('Gagal keluar dari akun.');
+    } finally {
+      setArchiveBusy(false);
+    }
+  }, [showToast]);
+
+  const handleSaveToArchive = useCallback(
+    async (asNew: boolean) => {
+      const useCloud = Boolean(authUser);
+      const targetUpdateId =
+        !asNew &&
+        activeRecordMeta &&
+        activeRecordMeta.source === (useCloud ? 'cloud' : 'local')
+          ? activeRecordMeta.id
+          : undefined;
+
+      if (useCloud && authUser) {
+        setArchiveBusy(true);
+        try {
+          const saved = await saveCloudTrip(authUser.uid, state, calc, {
+            existingTripId: targetUpdateId,
+          });
+          setActiveRecordMeta({ id: saved.id, source: 'cloud' });
+          await refreshArchiveList(authUser);
+          showToast(
+            targetUpdateId
+              ? `"${saved.tripTitle}" berhasil diperbarui di arsip cloud!`
+              : `"${saved.tripTitle}" tersimpan ke arsip cloud!`
+          );
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        } finally {
+          setArchiveBusy(false);
+        }
+      } else {
+        const nextList = saveLocalTrip(state, calc, {
+          existingTripId: targetUpdateId,
+        });
+        setArchiveRecords(nextList);
+        setLocalPendingCount(nextList.length);
+        const savedRecord = targetUpdateId
+          ? nextList.find((r) => r.id === targetUpdateId)
+          : nextList[0];
+        if (savedRecord) {
+          setActiveRecordMeta({ id: savedRecord.id, source: 'local' });
+          showToast(
+            targetUpdateId
+              ? `"${savedRecord.tripTitle}" diperbarui di arsip perangkat.`
+              : `"${savedRecord.tripTitle}" disimpan ke arsip perangkat!`
+          );
+        }
+      }
+    },
+    [authUser, activeRecordMeta, state, calc, refreshArchiveList, showToast, surfaceFirestoreFailure]
+  );
+
+  const handleLoadRecord = useCallback(
+    async (record: SavedTripRecord) => {
+      if (record.source === 'cloud') {
+        setArchiveBusy(true);
+        try {
+          const loadedState = await loadCloudTripState(record);
+          setState(loadedState);
+          setActiveRecordMeta({ id: record.id, source: 'cloud' });
+          handleSelectTab('info', 'details');
+          showToast(`Paket "${record.tripTitle}" dimuat ke editor.`);
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        } finally {
+          setArchiveBusy(false);
+        }
+      } else if (record.snapshot) {
+        setState(record.snapshot);
+        setActiveRecordMeta({ id: record.id, source: 'local' });
+        handleSelectTab('info', 'details');
+        showToast(`Paket "${record.tripTitle}" dimuat ke editor.`);
+      } else {
+        showToast('Data detail paket tidak tersedia.');
+      }
+    },
+    [handleSelectTab, showToast, surfaceFirestoreFailure]
+  );
+
+  const handleDuplicateRecord = useCallback(
+    async (record: SavedTripRecord) => {
+      if (record.source === 'cloud' && authUser) {
+        setArchiveBusy(true);
+        try {
+          const sourceState = await loadCloudTripState(record);
+          const dupState: TripPlanState = {
+            ...sourceState,
+            tripTitle: `Salinan - ${sourceState.tripTitle || record.tripTitle}`.slice(0, 155),
+          };
+          const dupCalc = calculateTripTotals(dupState);
+          await saveCloudTrip(authUser.uid, dupState, dupCalc, {
+            isArchived: false,
+          });
+          await refreshArchiveList(authUser);
+          showToast(`Salinan "${record.tripTitle}" berhasil dibuat.`);
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        } finally {
+          setArchiveBusy(false);
+        }
+      } else if (record.snapshot) {
+        const dupState: TripPlanState = {
+          ...record.snapshot,
+          tripTitle: `Salinan - ${record.snapshot.tripTitle || record.tripTitle}`.slice(0, 155),
+        };
+        const dupCalc = calculateTripTotals(dupState);
+        const nextList = saveLocalTrip(dupState, dupCalc, { isArchived: false });
+        setArchiveRecords(nextList);
+        setLocalPendingCount(nextList.length);
+        showToast(`Salinan "${record.tripTitle}" berhasil dibuat.`);
+      }
+    },
+    [authUser, refreshArchiveList, showToast, surfaceFirestoreFailure]
+  );
+
+  const handleToggleArchive = useCallback(
+    async (record: SavedTripRecord) => {
+      const nextArchived = !record.isArchived;
+      if (record.source === 'cloud' && authUser) {
+        setArchiveBusy(true);
+        try {
+          await toggleCloudTripArchive(record.id, nextArchived);
+          await refreshArchiveList(authUser);
+          showToast(
+            nextArchived
+              ? `"${record.tripTitle}" dipindahkan ke arsip.`
+              : `"${record.tripTitle}" dipulihkan ke daftar aktif.`
+          );
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        } finally {
+          setArchiveBusy(false);
+        }
+      } else {
+        const nextList = toggleLocalTripArchive(record.id, nextArchived);
+        setArchiveRecords(nextList);
+        showToast(
+          nextArchived
+            ? `"${record.tripTitle}" dipindahkan ke arsip.`
+            : `"${record.tripTitle}" dipulihkan ke daftar aktif.`
+        );
+      }
+    },
+    [authUser, refreshArchiveList, showToast, surfaceFirestoreFailure]
+  );
+
+  const handleDeleteRecord = useCallback(
+    async (record: SavedTripRecord) => {
+      if (record.source === 'cloud' && authUser) {
+        setArchiveBusy(true);
+        try {
+          await deleteCloudTrip(record.id);
+          if (activeRecordMeta?.id === record.id) {
+            setActiveRecordMeta(null);
+          }
+          await refreshArchiveList(authUser);
+          showToast(`"${record.tripTitle}" dihapus dari arsip cloud.`);
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        } finally {
+          setArchiveBusy(false);
+        }
+      } else {
+        const nextList = deleteLocalTrip(record.id);
+        setArchiveRecords(nextList);
+        setLocalPendingCount(nextList.length);
+        if (activeRecordMeta?.id === record.id) {
+          setActiveRecordMeta(null);
+        }
+        showToast(`"${record.tripTitle}" dihapus dari arsip perangkat.`);
+      }
+    },
+    [authUser, activeRecordMeta, refreshArchiveList, showToast, surfaceFirestoreFailure]
+  );
+
+  const handleMigrateLocalToCloud = useCallback(async () => {
+    if (!authUser) return;
+    const locals = listLocalTrips();
+    if (locals.length === 0) return;
+
+    setArchiveBusy(true);
+    try {
+      for (const item of locals) {
+        if (item.snapshot) {
+          const itemCalc = calculateTripTotals(item.snapshot);
+          await saveCloudTrip(authUser.uid, item.snapshot, itemCalc, {
+            isArchived: item.isArchived,
+          });
+        }
+      }
+      clearLocalTrips();
+      setLocalPendingCount(0);
+      await refreshArchiveList(authUser);
+      showToast(`${locals.length} arsip lokal berhasil disinkronkan ke cloud!`);
+    } catch (err) {
+      surfaceFirestoreFailure(err);
+    } finally {
+      setArchiveBusy(false);
+    }
+  }, [authUser, refreshArchiveList, showToast, surfaceFirestoreFailure]);
 
   const handleCopyWhatsApp = useCallback(async () => {
     const text = buildWhatsAppSummary(state, calc);
@@ -324,6 +648,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         onExportPdf={handleDownloadPdf}
+        archiveCount={archiveRecords.length}
       />
 
       {/* Main Content */}
@@ -333,6 +658,9 @@ export default function App() {
           onToggleTheme={() => setIsDark((prev) => !prev)}
           onLoadDemo={handleLoadDemo}
           onOpenReset={() => setIsResetModalOpen(true)}
+          onQuickSaveArchive={() => void handleSaveToArchive(false)}
+          onOpenArchive={() => handleSelectTab('archive')}
+          archiveCount={archiveRecords.length}
           perPaxPrice={calc.finalPerPax}
           payingPax={calc.payingPax}
           onOpenSummary={() => handleSelectTab('summary')}
@@ -347,6 +675,28 @@ export default function App() {
             onExportPdf={handleOpenPdfModal}
             onPrevStep={() => handleSelectTab('commission')}
             onNavigateTab={handleSelectTab}
+          />
+        ) : activeTab === 'archive' ? (
+          <ArchiveSection
+            currentState={state}
+            currentCalc={calc}
+            records={archiveRecords}
+            activeRecordId={activeRecordMeta?.id ?? null}
+            activeRecordSource={activeRecordMeta?.source ?? null}
+            user={authUser}
+            authReady={authReady}
+            isBusy={archiveBusy}
+            localPendingCount={localPendingCount}
+            onSignInGoogle={() => void handleSignInGoogle()}
+            onSignOut={() => void handleSignOut()}
+            onRefresh={() => void refreshArchiveList()}
+            onSaveCurrent={(asNew) => void handleSaveToArchive(asNew)}
+            onLoadRecord={(rec) => void handleLoadRecord(rec)}
+            onDuplicateRecord={(rec) => void handleDuplicateRecord(rec)}
+            onToggleArchive={(rec) => void handleToggleArchive(rec)}
+            onDeleteRecord={(rec) => void handleDeleteRecord(rec)}
+            onMigrateLocalToCloud={() => void handleMigrateLocalToCloud()}
+            onBackToEditor={() => handleSelectTab('info')}
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -429,6 +779,7 @@ export default function App() {
         onSelectTab={handleSelectTab}
         itemCount={totalItemCount}
         rosterCount={(state.roster || []).length}
+        archiveCount={archiveRecords.length}
       />
 
       {/* Reset Confirmation Modal */}

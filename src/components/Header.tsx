@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileDown, Moon, RotateCcw, Sparkles, Sun } from 'lucide-react';
+import { Archive, FileDown, Moon, RotateCcw, Save, Sparkles, Sun } from 'lucide-react';
 import { NavTab } from '../types/trip';
 import { formatRupiah } from '../utils/tripUtils';
 
@@ -7,6 +7,7 @@ interface HeaderProps {
   activeTab: NavTab;
   onSelectTab: (tab: NavTab) => void;
   onExportPdf: () => void;
+  archiveCount?: number;
 }
 
 const NAV_ITEMS: { id: NavTab; label: string }[] = [
@@ -15,13 +16,14 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'roster', label: 'Rombongan' },
   { id: 'commission', label: 'Komisi' },
   { id: 'summary', label: 'Ringkasan' },
+  { id: 'archive', label: 'Arsip' },
 ];
 
 export const Header: React.FC<HeaderProps> = React.memo(
-  ({ activeTab, onSelectTab, onExportPdf }) => {
+  ({ activeTab, onSelectTab, onExportPdf, archiveCount = 0 }) => {
     return (
       <header className="no-print sticky top-0 z-30 h-14 bg-[#FFFBF2]/95 dark:bg-[#1E050B]/95 backdrop-blur-md border-b border-amber-300/75 dark:border-amber-500/25">
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3 md:gap-4 lg:gap-8">
+        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 md:gap-4 lg:gap-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
             href="#top"
@@ -29,7 +31,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
               e.preventDefault();
               onSelectTab('info');
             }}
-            className="text-sm sm:text-base xl:text-lg font-extrabold tracking-tight text-[#6E1223] dark:text-amber-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-md"
+            className="text-xs sm:text-sm lg:text-base xl:text-lg font-extrabold tracking-tight text-[#6E1223] dark:text-amber-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-md"
           >
             TripCraft <span className="text-amber-600 dark:text-amber-400">ID</span>{' '}
             <span className="font-bold text-stone-700 dark:text-amber-200/90">- RDA Tour Planner</span>
@@ -38,7 +40,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
           {/* Zone 2: Single-line Navigation Links */}
           <nav
             aria-label="Navigasi utama"
-            className="hidden md:flex items-center gap-3.5 lg:gap-6 h-full"
+            className="hidden md:flex items-center gap-2.5 lg:gap-5 h-full"
           >
             {NAV_ITEMS.map((item) => {
               const isActive = activeTab === item.id;
@@ -48,13 +50,18 @@ export const Header: React.FC<HeaderProps> = React.memo(
                   type="button"
                   onClick={() => onSelectTab(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative h-full inline-flex items-center text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-md px-1 ${
+                  className={`relative h-full inline-flex items-center gap-1 text-xs lg:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 rounded-md px-1 ${
                     isActive
                       ? 'text-[#7A1326] dark:text-amber-400'
                       : 'text-stone-600 dark:text-amber-100/75 hover:text-[#7A1326] dark:hover:text-amber-200'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.id === 'archive' && archiveCount > 0 && (
+                    <span className="tabular-nums text-[11px] opacity-80">
+                      ({archiveCount})
+                    </span>
+                  )}
                   {isActive && (
                     <span
                       aria-hidden="true"
@@ -71,7 +78,7 @@ export const Header: React.FC<HeaderProps> = React.memo(
             <button
               type="button"
               onClick={onExportPdf}
-              className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#7A1326] to-[#5B0D1B] hover:from-[#8D172D] hover:to-[#6E1223] dark:from-amber-500 dark:to-yellow-500 dark:hover:from-amber-400 dark:hover:to-yellow-400 text-amber-50 dark:text-[#28060D] border border-amber-400/40 dark:border-amber-300 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1E050B]"
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#7A1326] to-[#5B0D1B] hover:from-[#8D172D] hover:to-[#6E1223] dark:from-amber-500 dark:to-yellow-500 dark:hover:from-amber-400 dark:hover:to-yellow-400 text-amber-50 dark:text-[#28060D] border border-amber-400/40 dark:border-amber-300 active:scale-[0.98] transition-all duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#1E050B]"
             >
               <FileDown className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Simpan PDF</span>
@@ -90,6 +97,9 @@ interface WorkspaceToolbarProps {
   onToggleTheme: () => void;
   onLoadDemo: () => void;
   onOpenReset: () => void;
+  onQuickSaveArchive: () => void;
+  onOpenArchive: () => void;
+  archiveCount: number;
   perPaxPrice: number;
   payingPax: number;
   onOpenSummary: () => void;
@@ -101,6 +111,9 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = React.memo(
     onToggleTheme,
     onLoadDemo,
     onOpenReset,
+    onQuickSaveArchive,
+    onOpenArchive,
+    archiveCount,
     perPaxPrice,
     payingPax,
     onOpenSummary,
@@ -135,6 +148,29 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = React.memo(
 
         {/* Workspace Actions */}
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={onQuickSaveArchive}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-semibold bg-[#5C0E1D] dark:bg-[#3A0B16] text-amber-100 border border-amber-400/40 hover:bg-[#731225] dark:hover:bg-[#4C0F1D] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            <Save className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+            <span>Simpan ke Arsip</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenArchive}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-medium bg-[#420914]/85 dark:bg-[#2A070F] text-amber-50 border border-amber-400/35 hover:bg-[#570D1C] dark:hover:bg-[#3A0B16] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+          >
+            <Archive className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+            <span>Riwayat</span>
+            {archiveCount > 0 && (
+              <span className="tabular-nums text-amber-300 font-bold">
+                ({archiveCount})
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={onToggleTheme}

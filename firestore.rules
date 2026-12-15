@@ -1,0 +1,276 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return (val is int || val is float) && val >= minVal && val <= maxVal;
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidTripItems(items) {
+      return items is map
+        && items.keys().hasAll(['transport', 'accommodation', 'tickets', 'consumption'])
+        && items.keys().hasOnly(['transport', 'accommodation', 'tickets', 'consumption'])
+        && isBoundedMapList(items.transport, 50)
+        && isBoundedMapList(items.accommodation, 50)
+        && isBoundedMapList(items.tickets, 50)
+        && isBoundedMapList(items.consumption, 50);
+    }
+
+    function isValidTripSummary(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'tripTitle',
+          'tripDestination',
+          'tripDate',
+          'tripEndDate',
+          'departureTime',
+          'returnTime',
+          'tripDays',
+          'tripNights',
+          'payingPax',
+          'freePax',
+          'finalGrandTotal',
+          'finalPerPax',
+          'itemCount',
+          'routeCount',
+          'rosterCount',
+          'isArchived',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'tripTitle',
+          'tripDestination',
+          'tripDate',
+          'tripEndDate',
+          'departureTime',
+          'returnTime',
+          'tripDays',
+          'tripNights',
+          'payingPax',
+          'freePax',
+          'finalGrandTotal',
+          'finalPerPax',
+          'itemCount',
+          'routeCount',
+          'rosterCount',
+          'isArchived',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.tripTitle, 0, 160)
+        && isBoundedString(data.tripDestination, 0, 160)
+        && isBoundedString(data.tripDate, 0, 20)
+        && isBoundedString(data.tripEndDate, 0, 20)
+        && isBoundedString(data.departureTime, 0, 10)
+        && isBoundedString(data.returnTime, 0, 10)
+        && isNumberInRange(data.tripDays, 1, 60)
+        && isNumberInRange(data.tripNights, 0, 60)
+        && isNumberInRange(data.payingPax, 2, 10000)
+        && isNumberInRange(data.freePax, 0, 1000)
+        && isNumberInRange(data.finalGrandTotal, 0, 100000000000)
+        && isNumberInRange(data.finalPerPax, 0, 10000000000)
+        && isNumberInRange(data.itemCount, 0, 300)
+        && isNumberInRange(data.routeCount, 0, 50)
+        && isNumberInRange(data.rosterCount, 0, 200)
+        && data.isArchived is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTripSnapshot(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'tripNotes',
+          'commissionType',
+          'commissionValue',
+          'contingencyType',
+          'contingencyValue',
+          'roundingMode',
+          'items',
+          'routes',
+          'itineraryDays',
+          'roster',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'tripNotes',
+          'commissionType',
+          'commissionValue',
+          'contingencyType',
+          'contingencyValue',
+          'roundingMode',
+          'items',
+          'routes',
+          'itineraryDays',
+          'roster',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.tripNotes, 0, 5000)
+        && isBoundedString(data.commissionType, 1, 20)
+        && data.commissionType in ['percent', 'per_pax', 'fixed_total']
+        && isNumberInRange(data.commissionValue, 0, 10000000000)
+        && isBoundedString(data.contingencyType, 1, 20)
+        && data.contingencyType in ['percent', 'fixed_total']
+        && isNumberInRange(data.contingencyValue, 0, 10000000000)
+        && isBoundedString(data.roundingMode, 1, 10)
+        && data.roundingMode in ['none', '1000', '5000', '10000']
+        && isValidTripItems(data.items)
+        && isBoundedMapList(data.routes, 20)
+        && isBoundedMapList(data.itineraryDays, 30)
+        && isBoundedMapList(data.roster, 100)
+        && data.updatedAt is timestamp;
+    }
+
+    function isTripOwner(tripId) {
+      return exists(/databases/$(database)/documents/trips/$(tripId))
+        && get(/databases/$(database)/documents/trips/$(tripId)).data.ownerId == request.auth.uid;
+    }
+
+    function isTripSummaryEditAction() {
+      return incoming().isArchived == existing().isArchived
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tripTitle',
+          'tripDestination',
+          'tripDate',
+          'tripEndDate',
+          'departureTime',
+          'returnTime',
+          'tripDays',
+          'tripNights',
+          'payingPax',
+          'freePax',
+          'finalGrandTotal',
+          'finalPerPax',
+          'itemCount',
+          'routeCount',
+          'rosterCount',
+          'updatedAt'
+        ]);
+    }
+
+    function isTripArchiveToggleAction() {
+      return incoming().isArchived != existing().isArchived
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isArchived', 'updatedAt']);
+    }
+
+    match /trips/{tripId} {
+      allow get: if isVerifiedUser()
+        && isValidId(tripId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(tripId)
+        && isValidTripSummary(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(tripId)
+        && isValidTripSummary(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isTripSummaryEditAction() || isTripArchiveToggleAction());
+
+      allow delete: if isVerifiedUser()
+        && isValidId(tripId)
+        && existing().ownerId == request.auth.uid;
+
+      match /snapshots/{snapshotId} {
+        allow get: if isVerifiedUser()
+          && isValidId(tripId)
+          && isValidId(snapshotId)
+          && snapshotId == 'current'
+          && isTripOwner(tripId);
+
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isValidId(tripId)
+          && isValidId(snapshotId)
+          && snapshotId == 'current'
+          && isValidTripSnapshot(incoming())
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/trips/$(tripId))
+          && getAfter(/databases/$(database)/documents/trips/$(tripId)).data.ownerId == request.auth.uid;
+
+        allow update: if isVerifiedUser()
+          && isValidId(tripId)
+          && isValidId(snapshotId)
+          && snapshotId == 'current'
+          && isValidTripSnapshot(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'tripNotes',
+            'commissionType',
+            'commissionValue',
+            'contingencyType',
+            'contingencyValue',
+            'roundingMode',
+            'items',
+            'routes',
+            'itineraryDays',
+            'roster',
+            'updatedAt'
+          ])
+          && isTripOwner(tripId);
+
+        allow delete: if isVerifiedUser()
+          && isValidId(tripId)
+          && isValidId(snapshotId)
+          && isTripOwner(tripId);
+      }
+    }
+  }
+}

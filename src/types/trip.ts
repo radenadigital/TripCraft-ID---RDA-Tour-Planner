@@ -1,6 +1,8 @@
 export type CostCategory = 'transport' | 'accommodation' | 'tickets' | 'consumption';
 
-export type NavTab = 'info' | 'budget' | 'roster' | 'commission' | 'summary';
+export type NavTab = 'info' | 'budget' | 'roster' | 'commission' | 'summary' | 'archive';
+
+export type ArchiveFilter = 'all' | 'active' | 'archived';
 
 export type BudgetCategoryFilter = 'all' | CostCategory;
 
@@ -106,3 +108,28 @@ export interface QuickPreset {
   mult: number;
   multLabel: string;
 }
+
+export interface SavedTripRecord {
+  id: string;
+  tripTitle: string;
+  tripDestination: string;
+  tripDate: string;
+  tripEndDate: string;
+  departureTime: string;
+  returnTime: string;
+  tripDays: number;
+  tripNights: number;
+  payingPax: number;
+  freePax: number;
+  finalGrandTotal: number;
+  finalPerPax: number;
+  itemCount: number;
+  routeCount: number;
+  rosterCount: number;
+  isArchived: boolean;
+  source: 'cloud' | 'local';
+  createdAtMs: number;
+  updatedAtMs: number;
+  snapshot?: TripPlanState;
+}
+
