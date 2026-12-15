@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>TripCraft ID - RDA Tour Planner — Perencana Wisata & Kalkulator Paket Rombongan</title>
+    <meta
+      name="description"
+      content="Perencana wisata rombongan dan kalkulator paket tur dengan navigasi terstruktur, mode gelap, serta ekspor WhatsApp dan PDF."
+    />
+    <meta property="og:title" content="TripCraft ID - RDA Tour Planner — Perencana Wisata & Kalkulator Paket Rombongan" />
+    <meta
+      property="og:description"
+      content="Perencana wisata rombongan dan kalkulator paket tur dengan navigasi terstruktur, mode gelap, serta ekspor WhatsApp dan PDF."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('tripcraft_theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#5A0E1D] text-amber-50 dark:bg-[#170308] dark:text-amber-50 antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

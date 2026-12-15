@@ -1,0 +1,2114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TripCraft ID — Perencana Wisata & Kalkulator Paket Rombongan</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans untuk tampilan modern, ramah, dan bersih -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f5f3ff',
+              100: '#ede9fe',
+              200: '#ddd6fe',
+              300: '#c4b5fd',
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#7c3aed',
+              700: '#6d28d9',
+              800: '#5b21b6',
+              900: '#4c1d95',
+              950: '#2e1065',
+            },
+            skysoft: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+            warm: {
+              50: '#fefce8',
+              100: '#fef9c3',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Pengaturan umum & animasi halus */
+    body {
+      background-color: #faf8ff;
+      color: #1e1b4b;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hilangkan panah default pada input number agar lebih bersih */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Mode Cetak / Ekspor PDF yang Dioptimalkan */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm 14mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 11pt;
+      }
+
+      /* Sembunyikan elemen interaktif web saat dicetak */
+      .no-print {
+        display: none !important;
+      }
+
+      /* Tampilkan dokumen laporan cetak khusus */
+      .print-only {
+        display: block !important;
+      }
+
+      /* Pastikan warna background bar tercetak */
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      table {
+        page-break-inside: auto;
+      }
+      tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-200 selection:text-brand-900">
+
+  <!-- ==================== NOTIFIKASI TOAST (PENGGANTI ALERT) ==================== -->
+  <div id="toastContainer" class="no-print fixed bottom-20 lg:bottom-6 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== HEADER APLIKASI (WEB VIEW) ==================== -->
+  <header class="no-print sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Logo & Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 via-brand-600 to-amber-500 flex items-center justify-center text-white shadow-md shadow-brand-500/25 ring-2 ring-amber-300/60 shrink-0">
+          <!-- Ikon Kompas / Peta Wisata -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">TripCraft <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-amber-500">ID</span></h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200/80">
+              Tour Planner
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">Rancang paket wisata rombongan jadi gampang & transparan</p>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Cepat di Header -->
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="loadDemoData()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-300/70 transition cursor-pointer" title="Isi contoh perjalanan Study Tour / Gathering">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+          <span>Isi Contoh</span>
+        </button>
+
+        <button type="button" onclick="confirmResetModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 border border-slate-200/70 transition cursor-pointer" title="Kosongkan semua data">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="hidden md:inline">Reset</span>
+        </button>
+
+        <button type="button" onclick="exportToPDF()" class="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-brand-700 via-brand-600 to-amber-500 hover:from-brand-800 hover:to-amber-600 text-white shadow-md shadow-brand-600/25 transition cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span>Simpan PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== KONTEN UTAMA (INTERAKTIF WEB) ==================== -->
+  <main class="no-print flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 lg:pb-12">
+
+    <!-- Banner Sapaan & Info Auto-Save -->
+    <div class="mb-6 rounded-2xl bg-gradient-to-r from-brand-50 via-purple-50/70 to-amber-50 border border-brand-200/70 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-amber-500 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        </div>
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-brand-950">Halo Panitia! Yuk susun anggaran liburan bareng</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-0.5">Semua hitungan iuran per peserta, sewa bis, tiket wisata, hingga komisi panitia otomatis dihitung secara real-time.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-semibold text-brand-800 bg-white/90 px-3 py-1.5 rounded-xl border border-amber-300/70 self-start sm:self-center shrink-0">
+        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span id="saveStatusText">Tersimpan otomatis di browser</span>
+      </div>
+    </div>
+
+    <!-- Layout Grid 2 Kolom: Kiri (Form Input), Kanan (Ringkasan Sticky) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- ==================== KOLOM KIRI: FORMULIR PERENCANAAN ==================== -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- 1. INFORMASI DASAR PERJALANAN (Nuansa Tosca / Teal Segar) -->
+        <section class="bg-gradient-to-br from-white via-white to-brand-50/40 rounded-2xl border border-brand-200/80 border-t-4 border-t-brand-500 shadow-sm shadow-brand-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-brand-100/70 via-brand-50/60 to-transparent border-b border-brand-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-brand-600 text-white shadow-xs flex items-center justify-center font-bold text-sm">1</span>
+              <div>
+                <h3 class="font-bold text-brand-950 text-base">Info Dasar Perjalanan</h3>
+                <p class="text-xs text-brand-700/80">Detail tujuan, tanggal berangkat, durasi, dan jumlah rombongan</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nama Paket / Judul Acara Wisata</label>
+                <input type="text" id="tripTitle" placeholder="Misal: Family Gathering & Wisata Lembang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition" oninput="handleInputChange()" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kota / Tujuan Utama</label>
+                <input type="text" id="tripDestination" placeholder="Misal: Bandung / Yogyakarta / Bali" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition" oninput="handleInputChange()" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <label for="tripDateText" class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Berangkat</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="tripDateText"
+                    inputmode="numeric"
+                    maxlength="10"
+                    placeholder="DD/MM/YYYY"
+                    oninput="handleIndoTextDateInput('tripDateText', 'tripDate', true)"
+                    onblur="finalizeIndoTextDate('tripDateText', 'tripDate', true)"
+                    class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition"
+                  />
+                  <button
+                    type="button"
+                    onclick="openNativeDatePicker('tripDate')"
+                    title="Pilih dari kalender"
+                    class="absolute right-1.5 p-1.5 rounded-lg text-brand-600 hover:bg-brand-50 transition cursor-pointer z-10"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                  </button>
+                  <input
+                    type="date"
+                    id="tripDate"
+                    lang="id-ID"
+                    tabindex="-1"
+                    onchange="handleStartDateOrDurationChange()"
+                    oninput="handleStartDateOrDurationChange()"
+                    class="sr-only"
+                  />
+                </div>
+                <p id="tripDateFullIndo" class="text-[11px] font-medium text-brand-700 mt-1 truncate">Format: DD/MM/YYYY</p>
+              </div>
+              <div>
+                <label for="tripEndDateText" class="block text-xs font-semibold text-slate-700 mb-1.5">Tanggal Kepulangan</label>
+                <div class="relative flex items-center">
+                  <input
+                    type="text"
+                    id="tripEndDateText"
+                    inputmode="numeric"
+                    maxlength="10"
+                    placeholder="DD/MM/YYYY"
+                    oninput="handleIndoTextDateInput('tripEndDateText', 'tripEndDate', false)"
+                    onblur="finalizeIndoTextDate('tripEndDateText', 'tripEndDate', false)"
+                    class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 placeholder:font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition"
+                  />
+                  <button
+                    type="button"
+                    onclick="openNativeDatePicker('tripEndDate')"
+                    title="Pilih dari kalender"
+                    class="absolute right-1.5 p-1.5 rounded-lg text-brand-600 hover:bg-brand-50 transition cursor-pointer z-10"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                  </button>
+                  <input
+                    type="date"
+                    id="tripEndDate"
+                    lang="id-ID"
+                    tabindex="-1"
+                    onchange="handleEndDateChange()"
+                    oninput="handleEndDateChange()"
+                    class="sr-only"
+                  />
+                </div>
+                <p id="tripEndDateFullIndo" class="text-[11px] font-medium text-brand-700 mt-1 truncate">Format: DD/MM/YYYY</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lama Wisata (Hari)</label>
+                <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50">
+                  <button type="button" onclick="adjustNumber('tripDays', -1, 1)" class="px-3.5 py-2.5 text-slate-600 hover:bg-slate-200/70 font-bold transition cursor-pointer">-</button>
+                  <input type="number" id="tripDays" min="1" value="2" class="w-full text-center bg-white py-2.5 text-sm font-bold text-slate-800 focus:outline-none" oninput="handleStartDateOrDurationChange()" />
+                  <button type="button" onclick="adjustNumber('tripDays', 1, 1)" class="px-3.5 py-2.5 text-slate-600 hover:bg-slate-200/70 font-bold transition cursor-pointer">+</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Menginap (Malam)</label>
+                <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-slate-50/50">
+                  <button type="button" onclick="adjustNumber('tripNights', -1, 0)" class="px-3.5 py-2.5 text-slate-600 hover:bg-slate-200/70 font-bold transition cursor-pointer">-</button>
+                  <input type="number" id="tripNights" min="0" value="1" class="w-full text-center bg-white py-2.5 text-sm font-bold text-slate-800 focus:outline-none" oninput="handleInputChange()" />
+                  <button type="button" onclick="adjustNumber('tripNights', 1, 0)" class="px-3.5 py-2.5 text-slate-600 hover:bg-slate-200/70 font-bold transition cursor-pointer">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Kotak Jumlah Peserta & Panitia -->
+            <div class="p-4 rounded-xl bg-gradient-to-r from-brand-50/80 to-amber-50/80 border border-amber-200/80 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-bold text-brand-950">Jumlah Peserta Berbayar</label>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">Min. 2 orang</span>
+                </div>
+                <div class="flex items-center border border-brand-200 rounded-xl overflow-hidden bg-white shadow-xs">
+                  <button type="button" onclick="adjustNumber('payingPax', -1, 2)" class="px-4 py-2.5 text-brand-600 hover:bg-brand-50 font-extrabold text-base transition cursor-pointer">-</button>
+                  <input type="number" id="payingPax" min="2" value="40" class="w-full text-center py-2 text-base font-extrabold text-slate-800 focus:outline-none" oninput="handleInputChange()" />
+                  <button type="button" onclick="adjustNumber('payingPax', 1, 2)" class="px-4 py-2.5 text-brand-600 hover:bg-brand-50 font-extrabold text-base transition cursor-pointer">+</button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Total biaya paket akan dibagi rata ke jumlah peserta ini.</p>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-bold text-slate-800">Panitia / Pendamping (Free)</label>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Opsional</span>
+                </div>
+                <div class="flex items-center border border-slate-200 rounded-xl overflow-hidden bg-white shadow-xs">
+                  <button type="button" onclick="adjustNumber('freePax', -1, 0)" class="px-4 py-2.5 text-slate-600 hover:bg-slate-50 font-extrabold text-base transition cursor-pointer">-</button>
+                  <input type="number" id="freePax" min="0" value="4" class="w-full text-center py-2 text-base font-extrabold text-slate-800 focus:outline-none" oninput="handleInputChange()" />
+                  <button type="button" onclick="adjustNumber('freePax', 1, 0)" class="px-4 py-2.5 text-slate-600 hover:bg-slate-50 font-extrabold text-base transition cursor-pointer">+</button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">Total kursi/rombongan: <strong id="totalAllPaxBadge" class="text-slate-700">44 orang</strong>.</p>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Catatan Singkat / Meeting Point (Opsional)</label>
+              <input type="text" id="tripNotes" placeholder="Misal: Kumpul di Halaman Kantor/Sekolah pukul 05.30 WIB. Harga sudah termasuk dokumentasi." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition" oninput="handleInputChange()" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. TRANSPORTASI (Nuansa Emas Hangat / Royal Gold) -->
+        <section class="bg-gradient-to-br from-white via-white to-amber-50/60 rounded-2xl border border-amber-200/80 border-t-4 border-t-amber-500 shadow-sm shadow-amber-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-amber-100/80 via-amber-50/60 to-transparent border-b border-amber-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 to-yellow-600 text-white shadow-xs flex items-center justify-center font-bold text-sm">2</span>
+              <div>
+                <h3 class="font-bold text-amber-950 text-base">Transportasi & Perjalanan</h3>
+                <p class="text-xs text-amber-800/80">Sewa bis/hiace, bensin/solar, saldo e-toll, parkir & tip kru</p>
+              </div>
+            </div>
+            <div class="text-right bg-white/80 px-3 py-1.5 rounded-xl border border-amber-200/80">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-amber-600 block">Subtotal Transport</span>
+              <span id="subtotalTransport" class="text-sm sm:text-base font-extrabold text-amber-700">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <div id="transportList" class="space-y-3"></div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onclick="addItem('transport')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Tambah Item Transportasi</span>
+              </button>
+              <button type="button" onclick="addQuickPreset('transport', 'Saldo E-Toll PP', 1, 350000, 1)" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ E-Toll</button>
+              <button type="button" onclick="addQuickPreset('transport', 'Estimasi BBM / Solar', 1, 1200000, 1)" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ BBM</button>
+              <button type="button" onclick="addQuickPreset('transport', 'Parkir & Tip Sopir/Kernet', 1, 500000, 1)" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ Parkir & Tip</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. PENGINAPAN / AKOMODASI (Nuansa Ungu Anggrek / Orchid Purple) -->
+        <section class="bg-gradient-to-br from-white via-white to-purple-50/50 rounded-2xl border border-purple-200/80 border-t-4 border-t-purple-500 shadow-sm shadow-purple-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-purple-100/75 via-purple-50/60 to-transparent border-b border-purple-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-purple-600 text-white shadow-xs flex items-center justify-center font-bold text-sm">3</span>
+              <div>
+                <h3 class="font-bold text-purple-950 text-base">Penginapan & Akomodasi</h3>
+                <p class="text-xs text-purple-700/80">Hotel, villa, glamping, atau homestay (kosongkan jika wisata 1 hari / PP)</p>
+              </div>
+            </div>
+            <div class="text-right bg-white/80 px-3 py-1.5 rounded-xl border border-purple-200/70">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-purple-500 block">Subtotal Penginapan</span>
+              <span id="subtotalAccommodation" class="text-sm sm:text-base font-extrabold text-purple-600">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <div id="accommodationList" class="space-y-3"></div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onclick="addItem('accommodation')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-50 text-purple-600 hover:bg-purple-100 border border-purple-200 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Tambah Penginapan / Kamar</span>
+              </button>
+              <button type="button" onclick="addQuickPreset('accommodation', 'Kamar Hotel Peserta (Twin/Triple)', 15, 450000, Math.max(1, getNum('tripNights')))" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ Kamar Peserta</button>
+              <button type="button" onclick="addQuickPreset('accommodation', 'Kamar Panitia / Kru Bis', 2, 400000, Math.max(1, getNum('tripNights')))" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ Kamar Panitia</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. TIKET OBJEK WISATA & WAHANA (Nuansa Magenta / Fuchsia Mewah) -->
+        <section class="bg-gradient-to-br from-white via-white to-fuchsia-50/50 rounded-2xl border border-fuchsia-200/80 border-t-4 border-t-fuchsia-500 shadow-sm shadow-fuchsia-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-fuchsia-100/75 via-fuchsia-50/60 to-transparent border-b border-fuchsia-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-fuchsia-600 text-white shadow-xs flex items-center justify-center font-bold text-sm">4</span>
+              <div>
+                <h3 class="font-bold text-fuchsia-950 text-base">Tiket Objek Wisata & Wahana</h3>
+                <p class="text-xs text-fuchsia-700/80">Tiket masuk tempat wisata, wahana permainan, atau pemandu lokal</p>
+              </div>
+            </div>
+            <div class="text-right bg-white/80 px-3 py-1.5 rounded-xl border border-fuchsia-200/70">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-fuchsia-600 block">Subtotal Wisata</span>
+              <span id="subtotalTickets" class="text-sm sm:text-base font-extrabold text-fuchsia-600">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <div id="ticketsList" class="space-y-3"></div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onclick="addItem('tickets')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-fuchsia-50 text-fuchsia-700 hover:bg-fuchsia-100 border border-fuchsia-200 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Tambah Objek Wisata</span>
+              </button>
+              <button type="button" onclick="addQuickPreset('tickets', 'Tiket Masuk Objek Wisata Utama', getTotalAllPax(), 75000, 1)" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ Tiket (Semua Rombongan)</button>
+              <button type="button" onclick="addQuickPreset('tickets', 'Jasa Tour Guide Lokal', 1, 400000, getNum('tripDays'))" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-600 transition cursor-pointer">+ Tour Guide</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. KONSUMSI & PERLENGKAPAN LAIN-LAIN (Nuansa Kuning Keemasan / Golden Yellow) -->
+        <section class="bg-gradient-to-br from-white via-white to-yellow-50/60 rounded-2xl border border-yellow-300/80 border-t-4 border-t-yellow-500 shadow-sm shadow-yellow-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-yellow-100/80 via-yellow-50/70 to-transparent border-b border-yellow-200/70 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-yellow-500 text-white shadow-xs flex items-center justify-center font-bold text-sm">5</span>
+              <div>
+                <h3 class="font-bold text-yellow-950 text-base">Konsumsi & Perlengkapan Rombongan</h3>
+                <p class="text-xs text-yellow-800/80">Makan siang/malam, snack perjalanan, air mineral, spanduk, dokumentasi & P3K</p>
+              </div>
+            </div>
+            <div class="text-right bg-white/80 px-3 py-1.5 rounded-xl border border-yellow-300/80">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-yellow-600 block">Subtotal Konsumsi & Lainnya</span>
+              <span id="subtotalConsumption" class="text-sm sm:text-base font-extrabold text-yellow-700">Rp 0</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <div id="consumptionList" class="space-y-3"></div>
+
+            <div class="pt-2 flex flex-wrap items-center gap-2">
+              <button type="button" onclick="addItem('consumption')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-yellow-50 text-yellow-700 hover:bg-yellow-100 border border-yellow-300 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Tambah Konsumsi / Perlengkapan</span>
+              </button>
+        <!-- 6. KOMISI PANITIA, DANA CADANGAN & PEMBULATAN (Nuansa Royal Violet & Gold) -->
+        <section class="bg-gradient-to-br from-white via-brand-50/30 to-amber-50/40 rounded-2xl border border-brand-200/80 border-t-4 border-t-brand-700 shadow-sm shadow-brand-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-brand-100/75 via-amber-50/60 to-transparent border-b border-brand-100 flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-700 to-amber-500 text-white shadow-xs flex items-center justify-center font-bold text-sm">6</span>
+            <div>
+              <h3 class="font-bold text-brand-950 text-base">Komisi Panitia & Dana Cadangan</h3>
+              <p class="text-xs text-brand-700/80">Atur fee/kas panitia penyelenggara serta biaya tak terduga di lapangan</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. KOMISI PANITIA, DANA CADANGAN & PEMBULATAN (Nuansa Coral / Rose Hangat) -->
+        <section class="bg-gradient-to-br from-white via-white to-rose-50/50 rounded-2xl border border-rose-200/80 border-t-4 border-t-rose-500 shadow-sm shadow-rose-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-rose-100/70 via-rose-50/60 to-transparent border-b border-rose-100 flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-lg bg-rose-500 text-white shadow-xs flex items-center justify-center font-bold text-sm">6</span>
+            <div>
+              <h3 class="font-bold text-rose-950 text-base">Komisi Panitia & Dana Cadangan</h3>
+              <p class="text-xs text-rose-700/80">Atur fee/kas panitia penyelenggara serta biaya tak terduga di lapangan</p>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Pengaturan Komisi Panitia -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold text-slate-800">Komisi / Kas Panitia</label>
+                  <span id="commissionCalculatedBadge" class="text-xs font-extrabold text-brand-700 bg-brand-100 px-2.5 py-0.5 rounded-full">Rp 0</span>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Metode Hitung Komisi</label>
+                  <select id="commissionType" onchange="handleInputChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    <option value="percent">Persentase (%) dari Biaya Operasional</option>
+                    <option value="per_pax">Nominal Tetap per Peserta (Rp / Orang)</option>
+                    <option value="fixed_total">Nominal Paket Keseluruhan (Rp Total)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label id="commissionValueLabel" class="block text-[11px] font-semibold text-slate-500 mb-1">Besar Komisi (%)</label>
+                  <div class="relative">
+                    <input type="number" id="commissionValue" min="0" step="any" value="10" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" oninput="handleInputChange()" />
+                    <span id="commissionUnitSuffix" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dana Cadangan / Biaya Tak Terduga -->
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between">
+                  <label class="text-xs font-bold text-slate-800">Dana Cadangan / Tak Terduga</label>
+                  <span id="contingencyCalculatedBadge" class="text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-0.5 rounded-full">Rp 0</span>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 mb-1">Metode Hitung Dana Cadangan</label>
+                  <select id="contingencyType" onchange="handleInputChange()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    <option value="percent">Persentase (%) dari Biaya Operasional</option>
+                    <option value="fixed_total">Nominal Tetap Keseluruhan (Rp Total)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label id="contingencyValueLabel" class="block text-[11px] font-semibold text-slate-500 mb-1">Persentase Dana Cadangan (%)</label>
+                  <div class="relative">
+                    <input type="number" id="contingencyValue" min="0" step="any" value="5" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" oninput="handleInputChange()" />
+                    <span id="contingencyUnitSuffix" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Opsi Pembulatan Harga Iuran per Peserta -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-brand-50/50 border border-brand-200/60">
+              <div>
+                <p class="text-xs font-bold text-slate-800">Pembulatan Harga Iuran Peserta</p>
+                <p class="text-[11px] text-slate-500">Bikin harga patungan terlihat lebih rapi (contoh: Rp 483.200 jadi Rp 485.000)</p>
+              </div>
+              <select id="roundingMode" onchange="handleInputChange()" class="px-3 py-2 rounded-xl border border-brand-200 bg-white text-xs font-bold text-brand-800 focus:outline-none">
+                <option value="none">Tanpa Pembulatan (Apa Adanya)</option>
+                <option value="1000" selected>Bulatkan ke Atas Rp 1.000</option>
+                <option value="5000">Bulatkan ke Atas Rp 5.000</option>
+                <option value="10000">Bulatkan ke Atas Rp 10.000</option>
+              </select>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. DAFTAR ROMBONGAN / MANIFEST TOURING (R2 / R4 / PESERTA) -->
+        <section class="bg-gradient-to-br from-white via-white to-indigo-50/50 rounded-2xl border border-indigo-200/80 border-t-4 border-t-indigo-600 shadow-sm shadow-indigo-500/5 overflow-hidden">
+          <div class="px-5 py-4 bg-gradient-to-r from-indigo-100/75 via-brand-50/60 to-transparent border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-600 to-brand-600 text-white shadow-xs flex items-center justify-center font-bold text-sm">7</span>
+              <div>
+                <h3 class="font-bold text-indigo-950 text-base">Daftar Rombongan & Kendaraan Touring</h3>
+                <p class="text-xs text-indigo-700/80">Data Rider/Driver, penumpang (boncenger), jenis kendaraan, plat nomor & posisi</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 bg-white/85 px-3 py-1.5 rounded-xl border border-indigo-200/80">
+              <span class="text-[11px] font-bold text-indigo-700" id="rosterCountBadge">0 Unit / 0 Orang</span>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-3">
+            <!-- Header Kolom untuk Layar Desktop -->
+            <div class="hidden md:grid md:grid-cols-12 gap-2 px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-100 text-[11px] font-bold uppercase tracking-wider text-indigo-900">
+              <div class="col-span-1 text-center">No</div>
+              <div class="col-span-3">Nama Rider / Driver</div>
+              <div class="col-span-2">Penumpang</div>
+              <div class="col-span-2">Jenis Kendaraan</div>
+              <div class="col-span-2">No. Plat</div>
+              <div class="col-span-2">Keterangan / Posisi</div>
+            </div>
+
+            <!-- Daftar Baris Rombongan -->
+            <div id="rosterList" class="space-y-2.5"></div>
+
+            <!-- Tombol Tambah & Preset Cepat -->
+            <div class="pt-2 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="addRosterItem('R2 (Motor)')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>Tambah Rider (Motor R2)</span>
+                </button>
+                <button type="button" onclick="addRosterItem('R4 (Mobil)')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-300/80 transition cursor-pointer">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span>Tambah Mobil (R4)</span>
+                </button>
+              </div>
+
+              <button type="button" onclick="syncPaxFromRoster()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 hover:bg-brand-50 text-slate-700 hover:text-brand-700 border border-slate-200 transition cursor-pointer" title="Hitung total orang dari daftar rombongan ke kolom Jumlah Peserta">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Sinkronkan ke Jumlah Peserta</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ==================== KOLOM KANAN: RINGKASAN BIAYA REAL-TIME ==================== -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-22 space-y-5">
+        <div class="bg-white rounded-2xl border border-brand-200/80 shadow-lg shadow-brand-900/10 overflow-hidden">
+          <!-- Header Card Ringkasan (Royal Violet + Gold Accent) -->
+          <div class="p-5 bg-gradient-to-br from-brand-900 via-brand-700 to-amber-600 text-white relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-200">Estimasi Iuran / Peserta</span>
+              <span id="summaryPaxPill" class="text-xs font-bold bg-amber-400/25 text-amber-100 border border-amber-300/40 backdrop-blur-xs px-2.5 py-0.5 rounded-full">40 Peserta</span>
+            </div>
+
+            <div class="mt-2 flex items-baseline gap-1.5">
+              <span id="summaryPerPaxPrice" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Rp 0</span>
+              <span class="text-xs text-amber-200 font-medium">/ orang</span>
+            </div>
+
+            <p id="roundingDiffNote" class="text-[11px] text-amber-100 mt-1.5 hidden">
+              Termasuk selisih pembulatan: <span id="roundingDiffAmount" class="font-bold text-white">Rp 0</span>
+            </p>
+
+            <div id="summaryDateRangeBox" class="mt-3 pt-2.5 border-t border-amber-200/25 flex items-center gap-1.5 text-xs text-brand-50">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              <span id="summaryDateRangeText" class="font-medium truncate">Tanggal belum ditentukan</span>
+            </div>
+          </div>
+
+          <!-- Rincian Angka -->
+          <div class="p-5 space-y-4">
+            <div class="space-y-2.5 text-sm">
+              <div class="flex items-center justify-between text-slate-600">
+                <span>1. Transportasi</span>
+                <span id="sumRowTransport" class="font-semibold text-slate-800">Rp 0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>2. Penginapan</span>
+                <span id="sumRowAccommodation" class="font-semibold text-slate-800">Rp 0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>3. Tiket Objek Wisata</span>
+                <span id="sumRowTickets" class="font-semibold text-slate-800">Rp 0</span>
+              </div>
+              <div class="flex items-center justify-between text-slate-600">
+                <span>4. Konsumsi & Lainnya</span>
+                <span id="sumRowConsumption" class="font-semibold text-slate-800">Rp 0</span>
+              </div>
+
+              <div class="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between font-bold text-slate-800">
+                <span>Total Biaya Operasional</span>
+                <span id="sumOperationalTotal">Rp 0</span>
+              </div>
+
+              <div class="flex items-center justify-between text-amber-700 text-xs sm:text-sm">
+                <span>+ Dana Cadangan</span>
+                <span id="sumContingency" class="font-semibold">Rp 0</span>
+              </div>
+
+              <div class="flex items-center justify-between text-brand-700 text-xs sm:text-sm">
+                <span>+ Komisi / Kas Panitia</span>
+                <span id="sumCommission" class="font-semibold">Rp 0</span>
+              </div>
+
+              <div class="pt-3 border-t-2 border-slate-200 flex items-center justify-between">
+                <div>
+                  <span class="block text-xs font-bold uppercase text-slate-400">Grand Total Paket</span>
+                  <span class="text-[11px] text-slate-500">Seluruh kebutuhan wisata</span>
+                </div>
+                <span id="sumGrandTotal" class="text-lg font-extrabold text-slate-900">Rp 0</span>
+              </div>
+            </div>
+
+            <!-- Visualisasi Proporsi Biaya (Progress Bar Violet & Gold Palette) -->
+            <div class="pt-2">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
+                <span>Proporsi Alokasi Anggaran</span>
+                <span class="text-[11px] font-medium text-slate-400">100%</span>
+              </div>
+              <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden flex">
+                <div id="barTransport" style="width: 25%" class="bg-amber-500 transition-all duration-300" title="Transportasi"></div>
+                <div id="barAccommodation" style="width: 20%" class="bg-purple-500 transition-all duration-300" title="Penginapan"></div>
+                <div id="barTickets" style="width: 20%" class="bg-fuchsia-500 transition-all duration-300" title="Tiket Wisata"></div>
+                <div id="barConsumption" style="width: 20%" class="bg-yellow-400 transition-all duration-300" title="Konsumsi & Lainnya"></div>
+                <div id="barCommission" style="width: 15%" class="bg-brand-700 transition-all duration-300" title="Komisi & Cadangan"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 mt-3 text-[11px] text-slate-600">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Transport</span>
+                  <span id="pctTransport" class="font-bold">0%</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>Penginapan</span>
+                  <span id="pctAccommodation" class="font-bold">0%</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500"></span>Wisata</span>
+                  <span id="pctTickets" class="font-bold">0%</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-yellow-400"></span>Konsumsi</span>
+                  <span id="pctConsumption" class="font-bold">0%</span>
+                </div>
+                <div class="flex items-center justify-between col-span-2 pt-0.5 border-t border-slate-100">
+                  <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-700"></span>Komisi & Cadangan</span>
+                  <span id="pctCommission" class="font-bold">0%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tombol Aksi di Ringkasan -->
+            <div class="pt-2 space-y-2.5">
+              <button type="button" onclick="exportToPDF()" class="w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-brand-700 via-brand-600 to-amber-500 hover:from-brand-800 hover:to-amber-600 text-white shadow-md shadow-brand-600/25 flex items-center justify-center gap-2 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                <span>Cetak / Ekspor Laporan PDF</span>
+              </button>
+
+              <button type="button" onclick="copySummaryText()" class="w-full py-2.5 px-4 rounded-xl font-semibold text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 flex items-center justify-center gap-2 transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                <span>Salin Ringkasan untuk Grup WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER APLIKASI (WEB VIEW) ==================== -->
+  <footer class="no-print bg-white border-t border-brand-200/70 py-5 pb-24 lg:pb-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-xs sm:text-sm font-medium text-slate-500">
+        @2026 <span class="font-bold text-brand-700">TripCraft ID</span> - Powered By : <span class="font-semibold text-amber-600">Radena Digital</span> | All Right Reserved
+      </p>
+    </div>
+  </footer>
+
+  <!-- ==================== STICKY BOTTOM BAR KHUSUS MOBILE ==================== -->
+  <div class="no-print lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-brand-200 px-4 py-3 shadow-[0_-4px_16px_rgba(91,33,182,0.08)] flex items-center justify-between gap-3">
+    <div>
+      <span class="text-[11px] font-semibold text-slate-500 block">Iuran per Peserta (<span id="mobilePaxCount">40</span> org)</span>
+      <span id="mobilePerPaxPrice" class="text-lg font-extrabold text-brand-700">Rp 0</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="copySummaryText()" class="p-2.5 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100" title="Salin ke WhatsApp">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+      </button>
+      <button type="button" onclick="exportToPDF()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-700 to-amber-500 text-white font-bold text-xs shadow-sm flex items-center gap-1.5">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span>PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KONFIRMASI RESET ==================== -->
+  <div id="resetModal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+      </div>
+      <div>
+        <h4 class="text-base font-extrabold text-slate-800">Reset Semua Rencana Wisata?</h4>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1">Semua rincian biaya dan nama paket yang sedang diisi akan dikosongkan ke pengaturan awal.</p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">Batal</button>
+        <button type="button" onclick="executeReset()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer">Ya, Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DOKUMEN LAPORAN / PROPOSAL PDF (PRINT VIEW ONLY) ==================== -->
+  <div id="printDocument" class="print-only hidden max-w-4xl mx-auto bg-white text-slate-900">
+    <!-- Kop Dokumen RAB / Proposal Wisata -->
+    <div class="border-b-2 border-brand-600 pb-4 mb-5 flex items-start justify-between">
+      <div>
+        <span class="inline-block px-2.5 py-0.5 rounded bg-brand-50 text-brand-700 text-[10px] font-bold uppercase tracking-wider border border-brand-200 mb-1">
+          Rencana Anggaran Biaya (RAB) & Proposal Paket Wisata
+        </span>
+        <h1 id="printTripTitle" class="text-2xl font-extrabold text-slate-900">Paket Wisata Rombongan</h1>
+        <p id="printTripDestination" class="text-sm font-medium text-slate-600 mt-0.5">Tujuan Wisata</p>
+      </div>
+      <div class="text-right">
+        <p class="text-sm font-extrabold text-brand-700">TripCraft ID</p>
+        <p class="text-[11px] text-slate-500">Dicetak pada: <span id="printGeneratedDate"></span></p>
+      </div>
+    </div>
+
+    <!-- Ringkasan Info Perjalanan & Highlight Harga per Peserta -->
+    <div class="grid grid-cols-3 gap-4 mb-6">
+      <div class="col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-2 gap-y-2.5 gap-x-4 text-xs">
+        <div>
+          <span class="text-slate-500 block">Tanggal Berangkat:</span>
+          <strong id="printTripDate" class="text-slate-800 text-xs sm:text-sm">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Tanggal Kepulangan:</span>
+          <strong id="printTripEndDate" class="text-slate-800 text-xs sm:text-sm">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Durasi Perjalanan:</span>
+          <strong id="printTripDuration" class="text-slate-800 text-xs sm:text-sm">-</strong>
+        </div>
+        <div>
+          <span class="text-slate-500 block">Rombongan (Peserta + Panitia):</span>
+          <strong id="printPayingPax" class="text-slate-800 text-xs sm:text-sm">-</strong>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-gradient-to-br from-brand-50 to-amber-50 border border-amber-300 flex flex-col justify-center text-right">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Biaya / Iuran per Peserta</span>
+        <span id="printPerPaxPrice" class="text-2xl font-extrabold text-brand-800 mt-1">Rp 0</span>
+        <span id="printTotalPaxSub" class="text-[11px] text-slate-600 mt-0.5">Total rombongan: 0 orang</span>
+      </div>
+    </div>
+
+    <!-- Tabel Rincian Anggaran -->
+    <div class="mb-6">
+      <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 mb-2">Rincian Kebutuhan & Biaya Operasional</h2>
+      <table class="w-full border-collapse border border-slate-300 text-xs">
+        <thead>
+          <tr class="bg-slate-100 text-slate-700">
+            <th class="border border-slate-300 px-2.5 py-2 text-left w-8">No</th>
+            <th class="border border-slate-300 px-2.5 py-2 text-left">Kategori & Uraian Kebutuhan</th>
+            <th class="border border-slate-300 px-2.5 py-2 text-center w-20">Jumlah</th>
+            <th class="border border-slate-300 px-2.5 py-2 text-center w-20">Durasi/Kali</th>
+            <th class="border border-slate-300 px-2.5 py-2 text-right w-28">Harga Satuan</th>
+            <th class="border border-slate-300 px-2.5 py-2 text-right w-32">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody id="printTableBody">
+          <!-- Diisi otomatis via JavaScript -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Rekapitulasi Akhir & Catatan -->
+    <div class="grid grid-cols-12 gap-6 items-start">
+      <div class="col-span-7 space-y-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <h3 class="font-bold text-slate-800 mb-1">Catatan & Ketentuan Paket:</h3>
+          <p id="printTripNotes" class="text-slate-600 leading-relaxed">-</p>
+        </div>
+
+        <div class="pt-6 grid grid-cols-2 gap-4 text-center text-xs text-slate-600">
+          <div>
+            <p class="mb-12">Disusun Oleh,</p>
+            <p class="font-bold text-slate-800 border-t border-slate-400 pt-1 mx-4">Ketua Panitia / Tour Planner</p>
+          </div>
+          <div>
+            <p class="mb-12">Mengetahui / Menyetujui,</p>
+            <p class="font-bold text-slate-800 border-t border-slate-400 pt-1 mx-4">Koordinator Rombongan</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-span-5">
+        <table class="w-full border-collapse border border-slate-300 text-xs">
+          <tbody>
+            <tr>
+              <td class="border border-slate-300 px-3 py-2 text-slate-600">Total Biaya Operasional</td>
+              <td id="printOpTotal" class="border border-slate-300 px-3 py-2 text-right font-bold text-slate-800">Rp 0</td>
+            </tr>
+            <tr>
+              <td class="border border-slate-300 px-3 py-2 text-slate-600">Dana Cadangan / Tak Terduga</td>
+              <td id="printContingency" class="border border-slate-300 px-3 py-2 text-right font-semibold text-slate-800">Rp 0</td>
+            </tr>
+            <tr>
+              <td class="border border-slate-300 px-3 py-2 text-slate-600">Komisi / Kas Panitia (+ Pembulatan)</td>
+              <td id="printCommission" class="border border-slate-300 px-3 py-2 text-right font-semibold text-slate-800">Rp 0</td>
+            </tr>
+            <tr class="bg-slate-100">
+              <td class="border border-slate-300 px-3 py-2.5 font-extrabold text-slate-900">GRAND TOTAL PAKET</td>
+              <td id="printGrandTotal" class="border border-slate-300 px-3 py-2.5 text-right font-extrabold text-slate-900">Rp 0</td>
+            </tr>
+            <tr class="bg-gradient-to-r from-brand-50 to-amber-50">
+              <td class="border border-slate-300 px-3 py-2.5 font-extrabold text-brand-800">IURAN PER PESERTA</td>
+              <td id="printFinalPerPax" class="border border-slate-300 px-3 py-2.5 text-right font-extrabold text-brand-800 text-sm">Rp 0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tabel Daftar Rombongan / Manifest Touring di Dokumen PDF (Tampil jika ada data) -->
+    <div id="printRosterSection" class="mt-6 hidden">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">Daftar Rombongan & Kendaraan Touring</h2>
+        <span id="printRosterSummary" class="text-xs font-semibold text-slate-600">0 Unit</span>
+      </div>
+      <table class="w-full border-collapse border border-slate-300 text-xs">
+        <thead>
+          <tr class="bg-slate-100 text-slate-700">
+            <th class="border border-slate-300 px-2 py-1.5 text-center w-10">No</th>
+            <th class="border border-slate-300 px-2 py-1.5 text-left">Nama Rider / Driver</th>
+            <th class="border border-slate-300 px-2 py-1.5 text-left">Penumpang / Boncenger</th>
+            <th class="border border-slate-300 px-2 py-1.5 text-left">Jenis Kendaraan</th>
+            <th class="border border-slate-300 px-2 py-1.5 text-center w-28">No. Plat</th>
+            <th class="border border-slate-300 px-2 py-1.5 text-left">Keterangan / Posisi</th>
+          </tr>
+        </thead>
+        <tbody id="printRosterTableBody">
+          <!-- Diisi otomatis via JavaScript -->
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Footer Dokumen Cetak PDF -->
+    <div class="mt-8 pt-3 border-t border-slate-200 text-center text-[10px] text-slate-500">
+      @2026 TripCraft ID - Powered By : Radena Digital | All Right Reserved
+    </div>
+  </div>
+
+  <!-- ==================== LOGIKA JAVASCRIPT INTERAKTIF ==================== -->
+  <script>
+    const STORAGE_KEY = 'tripcraft_id_planner_v1';
+
+    // State Utama Aplikasi
+    let appState = {
+      tripTitle: '',
+      tripDestination: '',
+      tripDate: '',
+      tripEndDate: '',
+      tripDays: 2,
+      tripNights: 1,
+      payingPax: 40,
+      freePax: 4,
+      tripNotes: '',
+      commissionType: 'percent',
+      commissionValue: 10,
+      contingencyType: 'percent',
+      contingencyValue: 5,
+      roundingMode: '1000',
+      items: {
+        transport: [],
+        accommodation: [],
+        tickets: [],
+        consumption: []
+      },
+      roster: []
+    };
+
+    // Helper: Tambah/kurangi hari pada tanggal format ISO (YYYY-MM-DD)
+    function addDaysToIsoDate(isoStr, daysToAdd) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return '';
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + daysToAdd);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // Helper: Format tanggal ISO (YYYY-MM-DD) ke format standar Indonesia
+    // mode: 'numeric' -> 03/12/2026 | 'short' -> 03 Des 2026 | 'full' -> Kamis, 3 Desember 2026
+    function formatIndoDate(isoStr, mode = 'short') {
+      if (!isoStr) return 'Belum ditentukan';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      const year = Number(parts[0]);
+      const monthIdx = Number(parts[1]) - 1;
+      const day = Number(parts[2]);
+
+      const namaHari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      const bulanPendek = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+      const bulanPenuh = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+      const dateObj = new Date(year, monthIdx, day);
+      if (isNaN(dateObj.getTime())) return isoStr;
+
+      if (mode === 'numeric') {
+        return `${String(day).padStart(2, '0')}/${String(monthIdx + 1).padStart(2, '0')}/${year}`;
+      }
+      if (mode === 'full' || mode === true) {
+        const hari = namaHari[dateObj.getDay()];
+        return `${hari}, ${day} ${bulanPenuh[monthIdx]} ${year}`;
+      }
+      return `${String(day).padStart(2, '0')} ${bulanPendek[monthIdx]} ${year}`;
+    }
+
+    // Helper: Buka date picker bawaan browser saat ikon kalender diklik
+    function openNativeDatePicker(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      try {
+        if (typeof el.showPicker === 'function') {
+          el.showPicker();
+        } else {
+          el.classList.remove('sr-only');
+          el.focus();
+          el.click();
+          setTimeout(() => el.classList.add('sr-only'), 100);
+        }
+      } catch (e) {
+        el.classList.remove('sr-only');
+        el.focus();
+        el.click();
+        setTimeout(() => el.classList.add('sr-only'), 100);
+      }
+    }
+
+    // Helper: Konversi teks tanggal DD/MM/YYYY menjadi ISO YYYY-MM-DD yang valid
+    function parseIndoDateToIso(str) {
+      if (!str) return null;
+      const clean = str.trim().replace(/[-.]/g, '/');
+      const match = clean.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      if (!match) return null;
+      const day = Number(match[1]);
+      const month = Number(match[2]);
+      const year = Number(match[3]);
+      if (month < 1 || month > 12 || day < 1 || day > 31 || year < 1900 || year > 2100) return null;
+      const dateObj = new Date(year, month - 1, day);
+      if (
+        dateObj.getFullYear() !== year ||
+        dateObj.getMonth() !== month - 1 ||
+        dateObj.getDate() !== day
+      ) {
+        return null;
+      }
+      return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    }
+
+    // Tangani pengetikan langsung format tanggal Indonesia DD/MM/YYYY
+    function handleIndoTextDateInput(textInputId, hiddenIsoId, isStartDate) {
+      const textEl = document.getElementById(textInputId);
+      const hiddenEl = document.getElementById(hiddenIsoId);
+      if (!textEl || !hiddenEl) return;
+
+      // Auto-format tanda garis miring (/) saat mengetik angka
+      let digits = textEl.value.replace(/\D/g, '').slice(0, 8);
+      let formatted = digits;
+      if (digits.length > 4) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+      } else if (digits.length > 2) {
+        formatted = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+      }
+      if (textEl.value !== formatted) {
+        textEl.value = formatted;
+      }
+
+      if (formatted.length === 10) {
+        const iso = parseIndoDateToIso(formatted);
+        if (iso) {
+          hiddenEl.value = iso;
+          if (isStartDate) {
+            handleStartDateOrDurationChange();
+          } else {
+            handleEndDateChange();
+          }
+        }
+      } else if (formatted.length === 0) {
+        hiddenEl.value = '';
+        handleInputChange();
+      }
+    }
+
+    // Validasi saat pengguna selesai mengetik (onblur)
+    function finalizeIndoTextDate(textInputId, hiddenIsoId, isStartDate) {
+      const textEl = document.getElementById(textInputId);
+      const hiddenEl = document.getElementById(hiddenIsoId);
+      if (!textEl || !hiddenEl) return;
+
+      const raw = textEl.value.trim();
+      if (!raw) {
+        hiddenEl.value = '';
+        handleInputChange();
+        return;
+      }
+
+      const iso = parseIndoDateToIso(raw);
+      if (iso) {
+        hiddenEl.value = iso;
+        if (isStartDate) {
+          handleStartDateOrDurationChange();
+        } else {
+          handleEndDateChange();
+        }
+      } else {
+        showToast('Format tanggal tidak valid. Gunakan DD/MM/YYYY (contoh: 17/08/2026).');
+        updateIndonesianDateDisplay();
+      }
+    }
+
+    // Perbarui tampilan visual format tanggal Indonesia pada kolom input
+    function updateIndonesianDateDisplay() {
+      const startVal = document.getElementById('tripDate').value;
+      const endVal = document.getElementById('tripEndDate').value;
+
+      const startInputEl = document.getElementById('tripDateText');
+      const startSubEl = document.getElementById('tripDateFullIndo');
+      if (startVal) {
+        if (document.activeElement !== startInputEl) {
+          startInputEl.value = formatIndoDate(startVal, 'numeric');
+        }
+        startSubEl.textContent = formatIndoDate(startVal, 'full');
+      } else {
+        if (document.activeElement !== startInputEl) {
+          startInputEl.value = '';
+        }
+        startSubEl.textContent = 'Format: DD/MM/YYYY';
+      }
+
+      const endInputEl = document.getElementById('tripEndDateText');
+      const endSubEl = document.getElementById('tripEndDateFullIndo');
+      if (endVal) {
+        if (document.activeElement !== endInputEl) {
+          endInputEl.value = formatIndoDate(endVal, 'numeric');
+        }
+        endSubEl.textContent = formatIndoDate(endVal, 'full');
+      } else {
+        if (document.activeElement !== endInputEl) {
+          endInputEl.value = '';
+        }
+        endSubEl.textContent = 'Format: DD/MM/YYYY';
+      }
+    }
+
+    // Data Contoh Realistis (Study Tour / Outing Bandung 2H1M)
+    function getDemoState() {
+      // Set tanggal default 14 hari dari sekarang
+      const futureDate = new Date();
+      futureDate.setDate(futureDate.getDate() + 14);
+      const y = futureDate.getFullYear();
+      const m = String(futureDate.getMonth() + 1).padStart(2, '0');
+      const day = String(futureDate.getDate()).padStart(2, '0');
+      const isoDate = `${y}-${m}-${day}`;
+      const isoEndDate = addDaysToIsoDate(isoDate, 1); // 2 Hari 1 Malam -> pulang H+1
+
+      return {
+        tripTitle: 'Outing & Gathering Keluarga Besar Kantor — Bandung Seru',
+        tripDestination: 'Lembang & Ciwidey, Bandung - Jawa Barat',
+        tripDate: isoDate,
+        tripEndDate: isoEndDate,
+        tripDays: 2,
+        tripNights: 1,
+        payingPax: 45,
+        freePax: 5,
+        tripNotes: 'Titik kumpul di Halaman Parkir Kantor pukul 05.30 WIB. Harga paket sudah termasuk transportasi AC, penginapan 1 malam, makan 4x, tiket masuk objek wisata, dokumentasi foto/video, dan P3K.',
+        commissionType: 'percent',
+        commissionValue: 10,
+        contingencyType: 'percent',
+        contingencyValue: 5,
+        roundingMode: '5000',
+        items: {
+          transport: [
+            { id: uid(), name: 'Sewa Big Bus Pariwisata (50 Seat)', qty: 1, price: 4200000, mult: 2, multLabel: 'Hari' },
+            { id: uid(), name: 'Estimasi BBM / Solar PP & Lokal', qty: 1, price: 1500000, mult: 1, multLabel: 'Paket' },
+            { id: uid(), name: 'Saldo E-Toll Cipularang & Tol Dalam Kota', qty: 1, price: 450000, mult: 1, multLabel: 'PP' },
+            { id: uid(), name: 'Parkir Objek Wisata & Tip Sopir + Kernet', qty: 1, price: 750000, mult: 1, multLabel: 'Paket' }
+          ],
+          accommodation: [
+            { id: uid(), name: 'Hotel Bintang 3 Lembang (Kamar Peserta Isi 3)', qty: 15, price: 480000, mult: 1, multLabel: 'Malam' },
+            { id: uid(), name: 'Kamar Panitia & Kru Bis', qty: 3, price: 420000, mult: 1, multLabel: 'Malam' }
+          ],
+          tickets: [
+            { id: uid(), name: 'Tiket Masuk Floating Market Lembang', qty: 50, price: 35000, mult: 1, multLabel: 'Kali' },
+            { id: uid(), name: 'Tiket Terusan Kawah Putih Ciwidey', qty: 50, price: 85000, mult: 1, multLabel: 'Kali' },
+            { id: uid(), name: 'Jasa Tour Leader / Pemandu Lokal', qty: 1, price: 450000, mult: 2, multLabel: 'Hari' }
+          ],
+          consumption: [
+            { id: uid(), name: 'Makan Rombongan (Siang & Malam Resto Lokal)', qty: 50, price: 38000, mult: 3, multLabel: 'Kali' },
+            { id: uid(), name: 'Snack Box Keberangkatan & Air Mineral Dus', qty: 50, price: 18000, mult: 1, multLabel: 'Paket' },
+            { id: uid(), name: 'Spanduk Bis, Obat P3K & Dokumentasi', qty: 1, price: 650000, mult: 1, multLabel: 'Paket' }
+          ]
+        },
+        roster: [
+          { id: uid(), riderName: 'Andi Pratama', passengerName: 'Rina Marlina', vehicleType: 'R2 - Yamaha NMAX 155', plateNumber: 'B 4512 KXY', notes: 'Road Captain (RC) • 0812-3456-7890' },
+          { id: uid(), riderName: 'Budi Santoso', passengerName: '-', vehicleType: 'R2 - Honda ADV 160', plateNumber: 'D 6789 ABC', notes: 'Safety Officer / Voorijder' },
+          { id: uid(), riderName: 'Deni Kurniawan', passengerName: 'Siti Aminah, Rafi (Anak)', vehicleType: 'R4 - Toyota Innova Reborn', plateNumber: 'B 1928 KLM', notes: 'Mobil Logistik & P3K' },
+          { id: uid(), riderName: 'Eko Wijaya', passengerName: 'Fajar Nugroho', vehicleType: 'R2 - Honda PCX 160', plateNumber: 'F 3341 ZXC', notes: 'Sweeper (Penutup Barisan)' }
+        ]
+      };
+    }
+
+    // Helper: Generate ID unik sederhana
+    function uid() {
+      return 'item_' + Math.random().toString(36).substring(2, 9);
+    }
+
+    // Helper: Format angka ke Rupiah bersih
+    function formatRupiah(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return 'Rp ' + num.toLocaleString('id-ID');
+    }
+
+    // Helper: Ambil nilai numerik dari input ID
+    function getNum(id) {
+      const el = document.getElementById(id);
+      return el ? (parseFloat(el.value) || 0) : 0;
+    }
+
+    // Helper: Total seluruh rombongan (Peserta berbayar + Panitia free)
+    function getTotalAllPax() {
+      return (parseInt(appState.payingPax) || 2) + (parseInt(appState.freePax) || 0);
+    }
+
+    // Inisialisasi saat halaman selesai dimuat
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+          // Pastikan tanggal kepulangan terisi jika data lama belum menyimpannya
+          if (appState.tripDate && !appState.tripEndDate) {
+            appState.tripEndDate = addDaysToIsoDate(appState.tripDate, Math.max(0, (appState.tripDays || 1) - 1));
+          }
+        } else {
+          // Jika baru pertama kali dibuka, langsung muat contoh agar pengguna langsung paham cara kerjanya
+          appState = getDemoState();
+        }
+      } catch (e) {
+        console.warn('Gagal memuat data dari localStorage:', e);
+        appState = getDemoState();
+      }
+
+      syncFormFromState();
+      renderAllLists();
+      recalculateAll();
+    });
+
+    // Sinkronisasi input form HTML dari objek appState
+    function syncFormFromState() {
+      document.getElementById('tripTitle').value = appState.tripTitle || '';
+      document.getElementById('tripDestination').value = appState.tripDestination || '';
+      document.getElementById('tripDate').value = appState.tripDate || '';
+      const endDateEl = document.getElementById('tripEndDate');
+      endDateEl.value = appState.tripEndDate || '';
+      endDateEl.min = appState.tripDate || '';
+      document.getElementById('tripDays').value = appState.tripDays || 1;
+      document.getElementById('tripNights').value = appState.tripNights ?? 0;
+      document.getElementById('payingPax').value = appState.payingPax || 2;
+      document.getElementById('freePax').value = appState.freePax ?? 0;
+      document.getElementById('tripNotes').value = appState.tripNotes || '';
+
+      document.getElementById('commissionType').value = appState.commissionType || 'percent';
+      document.getElementById('commissionValue').value = appState.commissionValue ?? 0;
+      document.getElementById('contingencyType').value = appState.contingencyType || 'percent';
+      document.getElementById('contingencyValue').value = appState.contingencyValue ?? 0;
+      document.getElementById('roundingMode').value = appState.roundingMode || '1000';
+      updateIndonesianDateDisplay();
+    }
+
+    // Sinkronisasi otomatis saat Tanggal Berangkat atau Lama Wisata (Hari) diubah
+    function handleStartDateOrDurationChange() {
+      const startVal = document.getElementById('tripDate').value;
+      const daysVal = Math.max(1, parseInt(document.getElementById('tripDays').value) || 1);
+      const endDateEl = document.getElementById('tripEndDate');
+
+      if (startVal) {
+        endDateEl.min = startVal;
+        const calculatedEnd = addDaysToIsoDate(startVal, daysVal - 1);
+        endDateEl.value = calculatedEnd;
+      } else {
+        endDateEl.min = '';
+      }
+
+      // Otomatis sarankan jumlah malam menginap = durasi hari - 1
+      document.getElementById('tripNights').value = Math.max(0, daysVal - 1);
+
+      handleInputChange();
+    }
+
+    // Sinkronisasi otomatis saat Tanggal Kepulangan diubah manual
+    function handleEndDateChange() {
+      const startVal = document.getElementById('tripDate').value;
+      const endDateEl = document.getElementById('tripEndDate');
+      const endVal = endDateEl.value;
+
+      if (startVal && endVal) {
+        const sParts = startVal.split('-');
+        const eParts = endVal.split('-');
+        const sDate = new Date(Number(sParts[0]), Number(sParts[1]) - 1, Number(sParts[2]));
+        const eDate = new Date(Number(eParts[0]), Number(eParts[1]) - 1, Number(eParts[2]));
+
+        if (!isNaN(sDate.getTime()) && !isNaN(eDate.getTime())) {
+          if (eDate < sDate) {
+            // Cegah tanggal pulang lebih awal dari tanggal berangkat
+            endDateEl.value = startVal;
+            document.getElementById('tripDays').value = 1;
+            document.getElementById('tripNights').value = 0;
+            showToast('Tanggal kepulangan disesuaikan agar tidak sebelum tanggal berangkat.');
+          } else {
+            const diffDays = Math.round((eDate - sDate) / (1000 * 60 * 60 * 24)) + 1;
+            document.getElementById('tripDays').value = diffDays;
+            document.getElementById('tripNights').value = Math.max(0, diffDays - 1);
+          }
+        }
+      } else if (!startVal && endVal) {
+        // Jika tanggal berangkat belum diisi, isi otomatis berdasarkan durasi
+        const daysVal = Math.max(1, parseInt(document.getElementById('tripDays').value) || 1);
+        const inferredStart = addDaysToIsoDate(endVal, -(daysVal - 1));
+        document.getElementById('tripDate').value = inferredStart;
+        endDateEl.min = inferredStart;
+      }
+
+      handleInputChange();
+    }
+
+    // Tangani perubahan pada input informasi dasar & pengaturan komisi
+    function handleInputChange() {
+      appState.tripTitle = document.getElementById('tripTitle').value;
+      appState.tripDestination = document.getElementById('tripDestination').value;
+      appState.tripDate = document.getElementById('tripDate').value;
+      appState.tripEndDate = document.getElementById('tripEndDate').value;
+      appState.tripDays = Math.max(1, parseInt(document.getElementById('tripDays').value) || 1);
+      appState.tripNights = Math.max(0, parseInt(document.getElementById('tripNights').value) || 0);
+      appState.payingPax = Math.max(2, parseInt(document.getElementById('payingPax').value) || 2);
+      appState.freePax = Math.max(0, parseInt(document.getElementById('freePax').value) || 0);
+      appState.tripNotes = document.getElementById('tripNotes').value;
+
+      appState.commissionType = document.getElementById('commissionType').value;
+      appState.commissionValue = Math.max(0, parseFloat(document.getElementById('commissionValue').value) || 0);
+      appState.contingencyType = document.getElementById('contingencyType').value;
+      appState.contingencyValue = Math.max(0, parseFloat(document.getElementById('contingencyValue').value) || 0);
+      appState.roundingMode = document.getElementById('roundingMode').value;
+
+      updateIndonesianDateDisplay();
+      updateCommissionLabels();
+      recalculateAll();
+      saveToStorage();
+    }
+
+    // Penyesuaian tombol +/- pada angka peserta/hari
+    function adjustNumber(inputId, delta, minVal) {
+      const el = document.getElementById(inputId);
+      const current = parseInt(el.value) || minVal;
+      const next = Math.max(minVal, current + delta);
+      el.value = next;
+      if (inputId === 'tripDays') {
+        handleStartDateOrDurationChange();
+      } else {
+        handleInputChange();
+      }
+    }
+
+    // Perbarui label & akhiran satuan komisi/cadangan sesuai metode yang dipilih
+    function updateCommissionLabels() {
+      const cType = appState.commissionType;
+      const cLabel = document.getElementById('commissionValueLabel');
+      const cSuffix = document.getElementById('commissionUnitSuffix');
+
+      if (cType === 'percent') {
+        cLabel.textContent = 'Besar Komisi (%)';
+        cSuffix.textContent = '%';
+      } else if (cType === 'per_pax') {
+        cLabel.textContent = 'Komisi per Peserta (Rp)';
+        cSuffix.textContent = 'Rp/org';
+      } else {
+        cLabel.textContent = 'Total Komisi Keseluruhan (Rp)';
+        cSuffix.textContent = 'Rp';
+      }
+
+      const dType = appState.contingencyType;
+      const dLabel = document.getElementById('contingencyValueLabel');
+      const dSuffix = document.getElementById('contingencyUnitSuffix');
+
+      if (dType === 'percent') {
+        dLabel.textContent = 'Persentase Dana Cadangan (%)';
+        dSuffix.textContent = '%';
+      } else {
+        dLabel.textContent = 'Nominal Dana Cadangan (Rp)';
+        dSuffix.textContent = 'Rp';
+      }
+    }
+
+    // Tambah item baru pada kategori tertentu
+    function addItem(category) {
+      const defaultLabels = {
+        transport: { name: 'Sewa Kendaraan / Biaya Jalan', qty: 1, price: 500000, mult: 1, multLabel: 'Hari' },
+        accommodation: { name: 'Kamar Hotel / Penginapan', qty: 10, price: 400000, mult: Math.max(1, appState.tripNights), multLabel: 'Malam' },
+        tickets: { name: 'Tiket Masuk Objek Wisata', qty: getTotalAllPax(), price: 50000, mult: 1, multLabel: 'Kali' },
+        consumption: { name: 'Paket Makan / Konsumsi', qty: getTotalAllPax(), price: 30000, mult: 1, multLabel: 'Kali' }
+      };
+
+      const tpl = defaultLabels[category];
+      appState.items[category].push({
+        id: uid(),
+        name: tpl.name,
+        qty: tpl.qty,
+        price: tpl.price,
+        mult: tpl.mult,
+        multLabel: tpl.multLabel
+      });
+
+      renderCategoryList(category);
+      recalculateAll();
+      saveToStorage();
+    }
+
+    // Tambah item preset cepat
+    function addQuickPreset(category, name, qty, price, mult) {
+      const multLabels = {
+        transport: 'Hari/PP',
+        accommodation: 'Malam',
+        tickets: 'Kali',
+        consumption: 'Kali'
+      };
+      appState.items[category].push({
+        id: uid(),
+        name,
+        qty: Math.max(1, qty),
+        price,
+        mult: Math.max(1, mult),
+        multLabel: multLabels[category]
+      });
+
+      renderCategoryList(category);
+      recalculateAll();
+      saveToStorage();
+      showToast(`"${name}" ditambahkan!`);
+    }
+
+    // Hapus item berdasarkan kategori & ID
+    function removeItem(category, id) {
+      appState.items[category] = appState.items[category].filter(item => item.id !== id);
+      renderCategoryList(category);
+      recalculateAll();
+      saveToStorage();
+    }
+
+    // Update properti item saat diketik
+    function updateItemField(category, id, field, value) {
+      const item = appState.items[category].find(i => i.id === id);
+      if (!item) return;
+
+      if (field === 'name' || field === 'multLabel') {
+        item[field] = value;
+      } else {
+        item[field] = Math.max(0, parseFloat(value) || 0);
+      }
+
+      // Update subtotal baris ini secara langsung tanpa re-render seluruh DOM (agar fokus kursor tidak hilang)
+      const rowTotal = (item.qty || 0) * (item.price || 0) * (item.mult || 1);
+      const totalEl = document.getElementById(`rowTotal_${id}`);
+      if (totalEl) {
+        totalEl.textContent = formatRupiah(rowTotal);
+      }
+
+      recalculateAll();
+      saveToStorage();
+    }
+
+    // Render seluruh daftar kategori
+    function renderAllLists() {
+      renderCategoryList('transport');
+      renderCategoryList('accommodation');
+      renderCategoryList('tickets');
+      renderCategoryList('consumption');
+      renderRosterList();
+      updateCommissionLabels();
+    }
+
+    // ==================== MANAJEMEN DAFTAR ROMBONGAN / TOURING ====================
+
+    // Tambah baris peserta / kendaraan touring baru
+    function addRosterItem(defaultCategoryLabel = 'R2 (Motor)') {
+      if (!Array.isArray(appState.roster)) {
+        appState.roster = [];
+      }
+      const placeholderVehicle = defaultCategoryLabel.includes('R4')
+        ? 'R4 - Mobil Pribadi / MPV'
+        : 'R2 - Motor Touring';
+
+      appState.roster.push({
+        id: uid(),
+        riderName: '',
+        passengerName: '',
+        vehicleType: placeholderVehicle,
+        plateNumber: '',
+        notes: ''
+      });
+
+      renderRosterList();
+      saveToStorage();
+    }
+
+    // Hapus baris dari daftar rombongan
+    function removeRosterItem(id) {
+      appState.roster = (appState.roster || []).filter(r => r.id !== id);
+      renderRosterList();
+      saveToStorage();
+    }
+
+    // Update field baris rombongan secara real-time
+    function updateRosterField(id, field, value) {
+      const entry = (appState.roster || []).find(r => r.id === id);
+      if (!entry) return;
+      entry[field] = field === 'plateNumber' ? value.toUpperCase() : value;
+      updateRosterBadge();
+      saveToStorage();
+    }
+
+    // Hitung total unit & total orang (Rider + Penumpang) dari daftar rombongan
+    function calculateRosterStats() {
+      const list = appState.roster || [];
+      let totalPeople = 0;
+
+      list.forEach(item => {
+        if ((item.riderName || '').trim()) {
+          totalPeople += 1;
+        }
+        const passRaw = (item.passengerName || '').trim();
+        if (passRaw && passRaw !== '-' && passRaw.toLowerCase() !== 'tidak ada' && passRaw.toLowerCase() !== 'solo') {
+          // Bisa dipisah koma jika dalam 1 mobil ada lebih dari 1 penumpang
+          const passengers = passRaw.split(',').map(p => p.trim()).filter(p => p && p !== '-');
+          totalPeople += passengers.length;
+        }
+      });
+
+      return {
+        unitCount: list.length,
+        totalPeople
+      };
+    }
+
+    // Perbarui badge jumlah unit & orang di header kartu Daftar Rombongan
+    function updateRosterBadge() {
+      const stats = calculateRosterStats();
+      const badge = document.getElementById('rosterCountBadge');
+      if (badge) {
+        badge.textContent = `${stats.unitCount} Unit • ${stats.totalPeople} Orang`;
+      }
+    }
+
+    // Sinkronkan jumlah orang dari daftar rombongan ke kolom Jumlah Peserta Berbayar
+    function syncPaxFromRoster() {
+      const stats = calculateRosterStats();
+      if (stats.totalPeople < 2) {
+        showToast('Minimal terdapat 2 nama pada daftar rombongan untuk disinkronkan.');
+        return;
+      }
+      const freePax = Math.max(0, parseInt(document.getElementById('freePax').value) || 0);
+      const paying = Math.max(2, stats.totalPeople - freePax);
+      document.getElementById('payingPax').value = paying;
+      handleInputChange();
+      showToast(`Jumlah peserta diperbarui menjadi ${paying} orang (Total ${stats.totalPeople} orang di daftar).`);
+    }
+
+    // Render seluruh daftar rombongan / touring ke DOM
+    function renderRosterList() {
+      const container = document.getElementById('rosterList');
+      if (!container) return;
+      const list = appState.roster || [];
+      updateRosterBadge();
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl border border-dashed border-indigo-200 bg-indigo-50/40 text-xs text-slate-500">
+            Belum ada daftar peserta / kendaraan touring. Klik tombol <strong>Tambah Rider (Motor R2)</strong> atau <strong>Tambah Mobil (R4)</strong> di bawah.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((row, idx) => `
+        <div class="p-3 rounded-xl bg-slate-50/90 hover:bg-indigo-50/30 border border-slate-200/80 transition">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+            <!-- Nomor Urut -->
+            <div class="md:col-span-1 flex items-center justify-between md:justify-center">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-indigo-100 text-indigo-800 font-extrabold text-xs">
+                ${idx + 1}
+              </span>
+              <button
+                type="button"
+                onclick="removeRosterItem('${row.id}')"
+                title="Hapus baris ini"
+                class="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+
+            <!-- Nama Rider / Driver -->
+            <div class="md:col-span-3">
+              <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Nama Rider / Driver</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.riderName)}"
+                placeholder="Nama Rider / Driver..."
+                oninput="updateRosterField('${row.id}', 'riderName', this.value)"
+                class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <!-- Nama Penumpang / Boncenger -->
+            <div class="md:col-span-2">
+              <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Penumpang / Boncenger</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.passengerName)}"
+                placeholder="Nama penumpang / -"
+                oninput="updateRosterField('${row.id}', 'passengerName', this.value)"
+                class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <!-- Jenis Kendaraan (R2 / R4) -->
+            <div class="md:col-span-2">
+              <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Jenis Kendaraan</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.vehicleType)}"
+                placeholder="Misal: R2 - NMAX / R4 - Avanza"
+                oninput="updateRosterField('${row.id}', 'vehicleType', this.value)"
+                class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <!-- Nomor Plat Kendaraan -->
+            <div class="md:col-span-2">
+              <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">No. Plat Kendaraan</label>
+              <input
+                type="text"
+                value="${escapeHtml(row.plateNumber)}"
+                placeholder="B 1234 XYZ"
+                oninput="updateRosterField('${row.id}', 'plateNumber', this.value)"
+                class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-extrabold uppercase tracking-wide text-center text-slate-800 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <!-- Keterangan / Posisi Touring & Tombol Hapus Desktop -->
+            <div class="md:col-span-2 flex items-center gap-1.5">
+              <div class="flex-1">
+                <label class="block md:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Keterangan / Posisi & No. HP</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(row.notes)}"
+                  placeholder="RC / Sweeper / No. HP"
+                  oninput="updateRosterField('${row.id}', 'notes', this.value)"
+                  class="w-full px-2.5 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-700 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <button
+                type="button"
+                onclick="removeRosterItem('${row.id}')"
+                title="Hapus baris ini"
+                class="hidden md:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Render daftar item untuk 1 kategori
+    function renderCategoryList(category) {
+      const container = document.getElementById(`${category}List`);
+      const items = appState.items[category] || [];
+
+      if (items.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 rounded-xl border border-dashed border-slate-200 bg-slate-50/50 text-xs text-slate-400">
+            Belum ada rincian di bagian ini. Klik tombol tambah di bawah jika diperlukan.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const lineTotal = (item.qty || 0) * (item.price || 0) * (item.mult || 1);
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-50/80 hover:bg-slate-50 border border-slate-200/80 transition group">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+              <!-- Nama Item -->
+              <div class="sm:col-span-5">
+                <label class="block sm:hidden text-[10px] font-bold uppercase text-slate-400 mb-1">Nama Kebutuhan / Item</label>
+                <input
+                  type="text"
+                  value="${escapeHtml(item.name)}"
+                  placeholder="Nama kebutuhan..."
+                  oninput="updateItemField('${category}', '${item.id}', 'name', this.value)"
+                  class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:border-brand-500"
+                />
+              </div>
+
+              <!-- Qty (Unit/Orang/Kamar) -->
+              <div class="grid grid-cols-3 sm:col-span-5 gap-2">
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Jumlah</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value="${item.qty}"
+                    oninput="updateItemField('${category}', '${item.id}', 'qty', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-bold text-center text-slate-800 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">${escapeHtml(item.multLabel || 'Hari/Kali')}</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value="${item.mult}"
+                    oninput="updateItemField('${category}', '${item.id}', 'mult', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-bold text-center text-slate-800 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-[10px] font-semibold text-slate-400 mb-0.5">Harga (Rp)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value="${item.price}"
+                    oninput="updateItemField('${category}', '${item.id}', 'price', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-bold text-right text-slate-800 focus:outline-none focus:border-brand-500"
+                  />
+                </div>
+              </div>
+
+              <!-- Subtotal & Tombol Hapus -->
+              <div class="sm:col-span-2 flex items-center justify-between sm:justify-end gap-2 pt-1 sm:pt-3 border-t sm:border-t-0 border-slate-200/60">
+                <span id="rowTotal_${item.id}" class="text-xs sm:text-sm font-extrabold text-slate-800 truncate">${formatRupiah(lineTotal)}</span>
+                <button
+                  type="button"
+                  onclick="removeItem('${category}', '${item.id}')"
+                  title="Hapus baris ini"
+                  class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer shrink-0"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Hitung ulang seluruh total biaya, komisi, pembulatan, dan update UI
+    function recalculateAll() {
+      const sumCategory = (cat) => (appState.items[cat] || []).reduce((acc, item) => {
+        return acc + ((item.qty || 0) * (item.price || 0) * (item.mult || 1));
+      }, 0);
+
+      const transportTotal = sumCategory('transport');
+      const accommodationTotal = sumCategory('accommodation');
+      const ticketsTotal = sumCategory('tickets');
+      const consumptionTotal = sumCategory('consumption');
+
+      const operationalTotal = transportTotal + accommodationTotal + ticketsTotal + consumptionTotal;
+
+      // Hitung Dana Cadangan
+      let contingencyTotal = 0;
+      if (appState.contingencyType === 'percent') {
+        contingencyTotal = operationalTotal * ((appState.contingencyValue || 0) / 100);
+      } else {
+        contingencyTotal = appState.contingencyValue || 0;
+      }
+
+      // Hitung Komisi Panitia
+      let commissionTotal = 0;
+      const payingPax = Math.max(2, parseInt(appState.payingPax) || 2);
+      if (appState.commissionType === 'percent') {
+        commissionTotal = operationalTotal * ((appState.commissionValue || 0) / 100);
+      } else if (appState.commissionType === 'per_pax') {
+        commissionTotal = payingPax * (appState.commissionValue || 0);
+      } else {
+        commissionTotal = appState.commissionValue || 0;
+      }
+
+      const rawGrandTotal = operationalTotal + contingencyTotal + commissionTotal;
+      const rawPerPax = rawGrandTotal / payingPax;
+
+      // Terapkan pembulatan harga per peserta jika dipilih
+      const roundStep = parseInt(appState.roundingMode) || 0;
+      let finalPerPax = rawPerPax;
+      if (roundStep > 0 && rawPerPax > 0) {
+        finalPerPax = Math.ceil(rawPerPax / roundStep) * roundStep;
+      }
+
+      const finalGrandTotal = roundStep > 0 ? (finalPerPax * payingPax) : rawGrandTotal;
+      const roundingSurplus = Math.max(0, finalGrandTotal - rawGrandTotal);
+
+      // Update Badge Total Peserta
+      const totalAll = getTotalAllPax();
+      document.getElementById('totalAllPaxBadge').textContent = `${totalAll} orang`;
+      document.getElementById('summaryPaxPill').textContent = `${payingPax} Peserta`;
+      document.getElementById('mobilePaxCount').textContent = payingPax;
+
+      // Update Rentang Tanggal di Kartu Ringkasan
+      const summaryDateEl = document.getElementById('summaryDateRangeText');
+      if (summaryDateEl) {
+        if (appState.tripDate && appState.tripEndDate) {
+          summaryDateEl.textContent = `${formatIndoDate(appState.tripDate)} s/d ${formatIndoDate(appState.tripEndDate)} (${appState.tripDays}H ${appState.tripNights}M)`;
+        } else if (appState.tripDate) {
+          summaryDateEl.textContent = `Berangkat: ${formatIndoDate(appState.tripDate)} (${appState.tripDays}H ${appState.tripNights}M)`;
+        } else {
+          summaryDateEl.textContent = `Durasi: ${appState.tripDays} Hari ${appState.tripNights} Malam`;
+        }
+      }
+
+      // Update Subtotal per Bagian
+      document.getElementById('subtotalTransport').textContent = formatRupiah(transportTotal);
+      document.getElementById('subtotalAccommodation').textContent = formatRupiah(accommodationTotal);
+      document.getElementById('subtotalTickets').textContent = formatRupiah(ticketsTotal);
+      document.getElementById('subtotalConsumption').textContent = formatRupiah(consumptionTotal);
+
+      document.getElementById('commissionCalculatedBadge').textContent = formatRupiah(commissionTotal);
+      document.getElementById('contingencyCalculatedBadge').textContent = formatRupiah(contingencyTotal);
+
+      // Update Kartu Ringkasan Kanan & Sticky Mobile
+      document.getElementById('summaryPerPaxPrice').textContent = formatRupiah(finalPerPax);
+      document.getElementById('mobilePerPaxPrice').textContent = formatRupiah(finalPerPax);
+
+      const roundNoteEl = document.getElementById('roundingDiffNote');
+      if (roundStep > 0 && roundingSurplus > 0) {
+        roundNoteEl.classList.remove('hidden');
+        document.getElementById('roundingDiffAmount').textContent = formatRupiah(roundingSurplus);
+      } else {
+        roundNoteEl.classList.add('hidden');
+      }
+
+      document.getElementById('sumRowTransport').textContent = formatRupiah(transportTotal);
+      document.getElementById('sumRowAccommodation').textContent = formatRupiah(accommodationTotal);
+      document.getElementById('sumRowTickets').textContent = formatRupiah(ticketsTotal);
+      document.getElementById('sumRowConsumption').textContent = formatRupiah(consumptionTotal);
+      document.getElementById('sumOperationalTotal').textContent = formatRupiah(operationalTotal);
+      document.getElementById('sumContingency').textContent = formatRupiah(contingencyTotal);
+      document.getElementById('sumCommission').textContent = formatRupiah(commissionTotal + roundingSurplus);
+      document.getElementById('sumGrandTotal').textContent = formatRupiah(finalGrandTotal);
+
+      // Update Progress Bar Proporsi
+      const baseDivisor = rawGrandTotal > 0 ? rawGrandTotal : 1;
+      const pTrans = rawGrandTotal > 0 ? Math.round((transportTotal / baseDivisor) * 100) : 0;
+      const pAccom = rawGrandTotal > 0 ? Math.round((accommodationTotal / baseDivisor) * 100) : 0;
+      const pTick = rawGrandTotal > 0 ? Math.round((ticketsTotal / baseDivisor) * 100) : 0;
+      const pCons = rawGrandTotal > 0 ? Math.round((consumptionTotal / baseDivisor) * 100) : 0;
+      const pComm = rawGrandTotal > 0 ? Math.max(0, 100 - (pTrans + pAccom + pTick + pCons)) : 0;
+
+      document.getElementById('barTransport').style.width = `${pTrans}%`;
+      document.getElementById('barAccommodation').style.width = `${pAccom}%`;
+      document.getElementById('barTickets').style.width = `${pTick}%`;
+      document.getElementById('barConsumption').style.width = `${pCons}%`;
+      document.getElementById('barCommission').style.width = `${pComm}%`;
+
+      document.getElementById('pctTransport').textContent = `${pTrans}%`;
+      document.getElementById('pctAccommodation').textContent = `${pAccom}%`;
+      document.getElementById('pctTickets').textContent = `${pTick}%`;
+      document.getElementById('pctConsumption').textContent = `${pCons}%`;
+      document.getElementById('pctCommission').textContent = `${pComm}%`;
+
+      // Simpan hasil kalkulasi ke variabel global untuk dipakai saat ekspor PDF / WhatsApp
+      window.latestCalculation = {
+        transportTotal,
+        accommodationTotal,
+        ticketsTotal,
+        consumptionTotal,
+        operationalTotal,
+        contingencyTotal,
+        commissionTotal: commissionTotal + roundingSurplus,
+        finalGrandTotal,
+        finalPerPax,
+        payingPax,
+        totalAll
+      };
+    }
+
+    // Persiapkan dan panggil dialog Cetak / Simpan sebagai PDF
+    function exportToPDF() {
+      recalculateAll();
+      const calc = window.latestCalculation;
+
+      // Isi informasi header dokumen PDF
+      document.getElementById('printTripTitle').textContent = appState.tripTitle.trim() || 'Rencana Perjalanan Wisata Rombongan';
+      document.getElementById('printTripDestination').textContent = appState.tripDestination.trim() || 'Destinasi Wisata';
+
+      const now = new Date();
+      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      document.getElementById('printGeneratedDate').textContent = formatIndoDate(todayIso, 'full');
+
+      // Format tanggal berangkat & kepulangan
+      document.getElementById('printTripDate').textContent = formatIndoDate(appState.tripDate, 'full');
+      document.getElementById('printTripEndDate').textContent = formatIndoDate(appState.tripEndDate, 'full');
+      document.getElementById('printTripDuration').textContent = `${appState.tripDays} Hari ${appState.tripNights} Malam`;
+      document.getElementById('printPayingPax').textContent = `${calc.payingPax} Peserta + ${appState.freePax} Panitia`;
+      document.getElementById('printPerPaxPrice').textContent = formatRupiah(calc.finalPerPax);
+      document.getElementById('printTotalPaxSub').textContent = `Total rombongan: ${calc.totalAll} orang`;
+
+      // Bangun baris tabel rincian RAB untuk PDF
+      const categories = [
+        { key: 'transport', title: 'A. Transportasi & Perjalanan' },
+        { key: 'accommodation', title: 'B. Penginapan & Akomodasi' },
+        { key: 'tickets', title: 'C. Tiket Objek Wisata & Wahana' },
+        { key: 'consumption', title: 'D. Konsumsi & Perlengkapan Rombongan' }
+      ];
+
+      let tbodyHtml = '';
+      let rowNum = 1;
+
+      categories.forEach(cat => {
+        const list = appState.items[cat.key] || [];
+        if (list.length > 0) {
+          tbodyHtml += `
+            <tr class="bg-slate-50 font-bold text-slate-800">
+              <td colspan="6" class="border border-slate-300 px-2.5 py-1.5">${cat.title}</td>
+            </tr>
+          `;
+          list.forEach(item => {
+            const sub = (item.qty || 0) * (item.price || 0) * (item.mult || 1);
+            tbodyHtml += `
+              <tr>
+                <td class="border border-slate-300 px-2.5 py-1.5 text-center">${rowNum++}</td>
+                <td class="border border-slate-300 px-2.5 py-1.5">${escapeHtml(item.name)}</td>
+                <td class="border border-slate-300 px-2.5 py-1.5 text-center">${item.qty}</td>
+                <td class="border border-slate-300 px-2.5 py-1.5 text-center">${item.mult} ${escapeHtml(item.multLabel || '')}</td>
+                <td class="border border-slate-300 px-2.5 py-1.5 text-right">${formatRupiah(item.price)}</td>
+                <td class="border border-slate-300 px-2.5 py-1.5 text-right font-semibold">${formatRupiah(sub)}</td>
+              </tr>
+            `;
+          });
+        }
+      });
+
+      if (!tbodyHtml) {
+        tbodyHtml = `
+          <tr>
+            <td colspan="6" class="border border-slate-300 px-3 py-4 text-center text-slate-500">Belum ada rincian item biaya yang dimasukkan.</td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('printTableBody').innerHTML = tbodyHtml;
+      document.getElementById('printTripNotes').textContent = appState.tripNotes.trim() || 'Harga sewaktu-waktu dapat menyesuaikan apabila terjadi perubahan jumlah peserta atau tarif resmi objek wisata.';
+
+      document.getElementById('printOpTotal').textContent = formatRupiah(calc.operationalTotal);
+      document.getElementById('printContingency').textContent = formatRupiah(calc.contingencyTotal);
+      document.getElementById('printCommission').textContent = formatRupiah(calc.commissionTotal);
+      document.getElementById('printGrandTotal').textContent = formatRupiah(calc.finalGrandTotal);
+      document.getElementById('printFinalPerPax').textContent = formatRupiah(calc.finalPerPax);
+
+      // Isi tabel Daftar Rombongan / Touring pada dokumen PDF jika ada datanya
+      const rosterList = appState.roster || [];
+      const printRosterSection = document.getElementById('printRosterSection');
+      const printRosterBody = document.getElementById('printRosterTableBody');
+      const printRosterSummary = document.getElementById('printRosterSummary');
+
+      if (rosterList.length > 0) {
+        const stats = calculateRosterStats();
+        printRosterSection.classList.remove('hidden');
+        printRosterSummary.textContent = `${stats.unitCount} Kendaraan • ${stats.totalPeople} Orang`;
+        printRosterBody.innerHTML = rosterList.map((r, index) => `
+          <tr>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-semibold">${index + 1}</td>
+            <td class="border border-slate-300 px-2 py-1.5 font-bold text-slate-800">${escapeHtml(r.riderName || '-')}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(r.passengerName || '-')}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(r.vehicleType || '-')}</td>
+            <td class="border border-slate-300 px-2 py-1.5 text-center font-bold">${escapeHtml(r.plateNumber || '-')}</td>
+            <td class="border border-slate-300 px-2 py-1.5">${escapeHtml(r.notes || '-')}</td>
+          </tr>
+        `).join('');
+      } else {
+        printRosterSection.classList.add('hidden');
+      }
+
+      // Panggil print browser (pengguna bisa memilih "Save as PDF" / "Simpan sebagai PDF")
+      window.print();
+    }
+
+    // Salin ringkasan rapi untuk dibagikan ke grup WhatsApp
+    function copySummaryText() {
+      recalculateAll();
+      const calc = window.latestCalculation;
+      const title = appState.tripTitle.trim() || 'Rencana Wisata Rombongan';
+      const dest = appState.tripDestination.trim() || '-';
+      const tglBerangkat = formatIndoDate(appState.tripDate, true);
+      const tglPulang = formatIndoDate(appState.tripEndDate, true);
+
+      const text = [
+        `*${title.toUpperCase()}*`,
+        `Tujuan: ${dest}`,
+        `Berangkat: ${tglBerangkat}`,
+        `Pulang: ${tglPulang}`,
+        `Durasi: ${appState.tripDays} Hari ${appState.tripNights} Malam`,
+        `Peserta: ${calc.payingPax} orang (+ ${appState.freePax} panitia)`,
+        `--------------------------------`,
+        `• Transportasi: ${formatRupiah(calc.transportTotal)}`,
+        `• Penginapan: ${formatRupiah(calc.accommodationTotal)}`,
+        `• Tiket Wisata: ${formatRupiah(calc.ticketsTotal)}`,
+        `• Konsumsi & Lainnya: ${formatRupiah(calc.consumptionTotal)}`,
+        `• Cadangan & Kas Panitia: ${formatRupiah(calc.contingencyTotal + calc.commissionTotal)}`,
+        `--------------------------------`,
+        `*Total Anggaran: ${formatRupiah(calc.finalGrandTotal)}*`,
+        `*Iuran per Peserta: ${formatRupiah(calc.finalPerPax)} / orang*`,
+        ``,
+        `Disusun menggunakan TripCraft ID`
+      ].join('\n');
+
+      // Gunakan metode fallback textarea + execCommand agar aman di dalam iframe
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Ringkasan paket berhasil disalin! Siap ditempel di WhatsApp.');
+      } catch (err) {
+        showToast('Gagal menyalin teks.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Muat data contoh demo
+    function loadDemoData() {
+      appState = getDemoState();
+      syncFormFromState();
+      renderAllLists();
+      recalculateAll();
+      saveToStorage();
+      showToast('Contoh simulasi paket wisata Bandung berhasil dimuat!');
+    }
+
+    // Modal Reset
+    function confirmResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function executeReset() {
+      appState = {
+        tripTitle: '',
+        tripDestination: '',
+        tripDate: '',
+        tripEndDate: '',
+        tripDays: 1,
+        tripNights: 0,
+        payingPax: 20,
+        freePax: 2,
+        tripNotes: '',
+        commissionType: 'percent',
+        commissionValue: 10,
+        contingencyType: 'percent',
+        contingencyValue: 5,
+        roundingMode: '1000',
+        items: {
+          transport: [
+            { id: uid(), name: 'Sewa Bis / Elf Pariwisata', qty: 1, price: 2500000, mult: 1, multLabel: 'Hari' }
+          ],
+          accommodation: [],
+          tickets: [
+            { id: uid(), name: 'Tiket Masuk Objek Wisata', qty: 22, price: 50000, mult: 1, multLabel: 'Kali' }
+          ],
+          consumption: [
+            { id: uid(), name: 'Makan Siang Rombongan', qty: 22, price: 35000, mult: 1, multLabel: 'Kali' }
+          ]
+        },
+        roster: []
+      };
+
+      syncFormFromState();
+      renderAllLists();
+      recalculateAll();
+      saveToStorage();
+      closeResetModal();
+      showToast('Semua data berhasil direset ke awal.');
+    }
+
+    // Simpan otomatis ke localStorage
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        const statusEl = document.getElementById('saveStatusText');
+        if (statusEl) {
+          statusEl.textContent = 'Tersimpan otomatis';
+        }
+      } catch (e) {
+        // Abaikan jika storage penuh
+      }
+    }
+
+    // Notifikasi Toast melayang (pengganti alert)
+    function showToast(message) {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0';
+      toast.innerHTML = `
+        <span class="w-2 h-2 rounded-full bg-brand-400 shrink-0"></span>
+        <span>${escapeHtml(message)}</span>
+      `;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Escape HTML untuk mencegah XSS pada input teks
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
