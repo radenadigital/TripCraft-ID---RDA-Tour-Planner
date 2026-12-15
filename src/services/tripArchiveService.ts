@@ -15,6 +15,7 @@ import { db, handleFirestoreError, OperationType } from '../firebase';
 import {
   CostCategory,
   CostItem,
+  GeneralRosterEntry,
   ItineraryActivity,
   RosterEntry,
   SavedTripRecord,
@@ -44,6 +45,7 @@ export const BLUEPRINT_BOUNDS = {
   MAX_ROUTES: 20,
   MAX_ITINERARY_DAYS: 30,
   MAX_ROSTER: 100,
+  MAX_GENERAL_ROSTER: 200,
 } as const;
 
 interface SanitizedItineraryDay {
@@ -142,6 +144,21 @@ function sanitizeRoster(roster: RosterEntry[] | undefined): RosterEntry[] {
     }));
 }
 
+function sanitizeGeneralRoster(
+  generalRoster: GeneralRosterEntry[] | undefined
+): GeneralRosterEntry[] {
+  return (generalRoster || [])
+    .slice(0, BLUEPRINT_BOUNDS.MAX_GENERAL_ROSTER)
+    .map((row) => ({
+      id: clampStr(row.id || uid(), 64),
+      participantName: clampStr(row.participantName, 120),
+      transportGroup: clampStr(row.transportGroup, 140),
+      seatOrRoom: clampStr(row.seatOrRoom, 80),
+      phone: clampStr(row.phone, 40),
+      notes: clampStr(row.notes, 300),
+    }));
+}
+
 function buildSanitizedPayloads(
   ownerId: string,
   state: TripPlanState,
@@ -157,6 +174,7 @@ function buildSanitizedPayloads(
   const sanitizedRoutes = sanitizeRoutes(state.routes);
   const sanitizedItineraryDays = sanitizeItineraryDays(state.itinerary);
   const sanitizedRoster = sanitizeRoster(state.roster);
+  const sanitizedGeneralRoster = sanitizeGeneralRoster(state.generalRoster);
 
   const itemCount =
     sanitizedItems.transport.length +
@@ -180,7 +198,7 @@ function buildSanitizedPayloads(
     finalPerPax: Math.round(clampNum(calc.finalPerPax, 0, 10000000000, 0)),
     itemCount: clampNum(itemCount, 0, 300, 0),
     routeCount: clampNum(sanitizedRoutes.length, 0, 50, 0),
-    rosterCount: clampNum(sanitizedRoster.length, 0, 200, 0),
+    rosterCount: clampNum(sanitizedRoster.length + sanitizedGeneralRoster.length, 0, 300, 0),
     isArchived: Boolean(isArchived),
   };
 
@@ -196,6 +214,7 @@ function buildSanitizedPayloads(
     routes: sanitizedRoutes,
     itineraryDays: sanitizedItineraryDays,
     roster: sanitizedRoster,
+    generalRoster: sanitizedGeneralRoster,
   };
 
   return { summaryFields, snapshotFields };
@@ -270,6 +289,9 @@ export function hydrateStateFromCloud(
       Object.keys(itineraryRecord).length > 0 ? itineraryRecord : { 1: [] },
     roster: Array.isArray(snapshotData.roster)
       ? (snapshotData.roster as RosterEntry[])
+      : [],
+    generalRoster: Array.isArray(snapshotData.generalRoster)
+      ? (snapshotData.generalRoster as GeneralRosterEntry[])
       : [],
   };
 

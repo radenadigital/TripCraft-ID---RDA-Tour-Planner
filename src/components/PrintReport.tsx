@@ -2,7 +2,7 @@ import React from 'react';
 import { BusinessProfile, CostCategory, TripCalculation, TripPlanState } from '../types/trip';
 import {
   addDaysToIsoDate,
-  calculateRosterStats,
+  calculateCombinedRosterStats,
   formatIndoDate,
   formatRouteChain,
   formatRupiah,
@@ -44,6 +44,7 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
       (cat) => (state.items[cat.key] || []).length > 0
     );
 
+    const generalRosterList = state.generalRoster || [];
     const rosterList = state.roster || [];
     const pageCardClass = previewMode
       ? 'bg-white text-slate-900 p-5 sm:p-8 rounded-xl border border-stone-200 shadow-sm'
@@ -515,12 +516,12 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
           </div>
         </div>
 
-        {/* Halaman Lampiran Terpisah: Tabel Daftar Rombongan / Manifest Touring */}
-        {rosterList.length > 0 && (() => {
-          const stats = calculateRosterStats(rosterList);
+        {/* Halaman Lampiran Terpisah: Manifest Umum &/atau Formasi Touring */}
+        {(generalRosterList.length > 0 || rosterList.length > 0) && (() => {
+          const combined = calculateCombinedRosterStats(generalRosterList, rosterList);
           return (
-            <div className={`${pageCardClass} print-page-break`}>
-              <div className="border-b-2 border-[#7A1326] pb-3 mb-4 flex items-start justify-between gap-4">
+            <div className={`${pageCardClass} print-page-break space-y-6`}>
+              <div className="border-b-2 border-[#7A1326] pb-3 flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[11px] font-bold text-[#7A1326] mb-0.5">
                     Lampiran Manifest Rombongan &amp; Armada
@@ -534,66 +535,136 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
                     {orgName}
                   </p>
                   <p className="text-[11px] text-slate-600 tabular-nums">
-                    {stats.unitCount} Kendaraan · {stats.totalPeople} Orang
+                    Total {combined.totalPeople} Orang
+                    {combined.general.groupCount > 0 ? ` · ${combined.general.groupCount} Armada` : ''}
+                    {combined.touring.unitCount > 0 ? ` · ${combined.touring.unitCount} Kendaraan Touring` : ''}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-bold text-slate-700">
-                  Daftar Rombongan &amp; Kendaraan Touring
-                </h3>
-              </div>
-              <table className="w-full border-collapse border border-slate-300 text-xs">
-                <thead>
-                  <tr className="bg-[#7A1326] text-amber-50">
-                    <th className="border border-slate-300 px-2 py-2 text-center w-10">
-                      No
-                    </th>
-                    <th className="border border-slate-300 px-2 py-2 text-left">
-                      Nama Rider / Driver
-                    </th>
-                    <th className="border border-slate-300 px-2 py-2 text-left">
-                      Penumpang / Boncenger
-                    </th>
-                    <th className="border border-slate-300 px-2 py-2 text-left">
-                      Jenis Kendaraan
-                    </th>
-                    <th className="border border-slate-300 px-2 py-2 text-center w-28">
-                      No. Plat
-                    </th>
-                    <th className="border border-slate-300 px-2 py-2 text-left">
-                      Keterangan / Posisi
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rosterList.map((r, index) => (
-                    <tr key={r.id}>
-                      <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums">
-                        {index + 1}
-                      </td>
-                      <td className="border border-slate-300 px-2 py-1.5 font-bold text-slate-800">
-                        {r.riderName || '-'}
-                      </td>
-                      <td className="border border-slate-300 px-2 py-1.5">
-                        {r.passengerName || '-'}
-                      </td>
-                      <td className="border border-slate-300 px-2 py-1.5">
-                        {r.vehicleType || '-'}
-                      </td>
-                      <td className="border border-slate-300 px-2 py-1.5 text-center font-bold tabular-nums">
-                        {r.plateNumber || '-'}
-                      </td>
-                      <td className="border border-slate-300 px-2 py-1.5">
-                        {r.notes || '-'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              {generalRosterList.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-bold text-slate-700">
+                      Manifest Peserta Rombongan (Umum / Bis / Pesawat)
+                    </h3>
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      {combined.general.participantCount} Peserta
+                    </span>
+                  </div>
+                  <table className="w-full border-collapse border border-slate-300 text-xs">
+                    <thead>
+                      <tr className="bg-[#7A1326] text-amber-50">
+                        <th className="border border-slate-300 px-2 py-2 text-center w-10">
+                          No
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Nama Peserta
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Armada / Penerbangan
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Kursi / Kamar / Kode
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left w-28">
+                          No. HP
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Keterangan
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {generalRosterList.map((r, index) => (
+                        <tr key={r.id}>
+                          <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums">
+                            {index + 1}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 font-bold text-slate-800">
+                            {r.participantName || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5">
+                            {r.transportGroup || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 font-medium tabular-nums">
+                            {r.seatOrRoom || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 tabular-nums">
+                            {r.phone || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5">
+                            {r.notes || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
 
-              <div className="mt-8 pt-3 border-t border-slate-200 text-center text-[10px] text-slate-500">
+              {rosterList.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-sm font-bold text-slate-700">
+                      Daftar Rombongan &amp; Kendaraan Touring
+                    </h3>
+                    <span className="text-xs text-slate-600 tabular-nums">
+                      {combined.touring.unitCount} Kendaraan · {combined.touring.totalPeople} Orang
+                    </span>
+                  </div>
+                  <table className="w-full border-collapse border border-slate-300 text-xs">
+                    <thead>
+                      <tr className="bg-[#7A1326] text-amber-50">
+                        <th className="border border-slate-300 px-2 py-2 text-center w-10">
+                          No
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Nama Rider / Driver
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Penumpang / Boncenger
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Jenis Kendaraan
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-center w-28">
+                          No. Plat
+                        </th>
+                        <th className="border border-slate-300 px-2 py-2 text-left">
+                          Keterangan / Posisi
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rosterList.map((r, index) => (
+                        <tr key={r.id}>
+                          <td className="border border-slate-300 px-2 py-1.5 text-center font-semibold tabular-nums">
+                            {index + 1}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 font-bold text-slate-800">
+                            {r.riderName || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5">
+                            {r.passengerName || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5">
+                            {r.vehicleType || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-center font-bold tabular-nums">
+                            {r.plateNumber || '-'}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5">
+                            {r.notes || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+
+              <div className="pt-3 border-t border-slate-200 text-center text-[10px] text-slate-500">
                 @2026 TripCraft ID - RDA Tour Planner - Powered By : Radena Digital | All Right Reserved
               </div>
             </div>

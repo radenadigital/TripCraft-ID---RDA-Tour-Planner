@@ -3,7 +3,7 @@ import autoTable, { RowInput } from 'jspdf-autotable';
 import { BusinessProfile, CostCategory, TripCalculation, TripPlanState } from '../types/trip';
 import {
   addDaysToIsoDate,
-  calculateRosterStats,
+  calculateCombinedRosterStats,
   formatIndoDate,
   formatRouteChain,
   formatRupiah,
@@ -701,9 +701,11 @@ export function generateTripPdf(
 
   cursorY = sigLineY + 12;
 
-  // Section 5: Touring Roster Table on a dedicated separate page (if present)
+  // Section 5: General & Touring Roster Tables on dedicated separate page(s)
+  const generalRosterList = state.generalRoster || [];
   const rosterList = state.roster || [];
-  if (rosterList.length > 0) {
+  if (generalRosterList.length > 0 || rosterList.length > 0) {
+    const combined = calculateCombinedRosterStats(generalRosterList, rosterList);
     doc.addPage();
     cursorY = 14;
 
@@ -728,71 +730,142 @@ export function generateTripPdf(
     doc.setDrawColor(...maroon);
     doc.setLineWidth(0.5);
     doc.line(marginX, cursorY, pageWidth - marginX, cursorY);
-
     cursorY += 7;
-    const stats = calculateRosterStats(rosterList);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
-    doc.setTextColor(...slateText);
-    doc.text('Daftar Rombongan & Kendaraan Touring', marginX, cursorY);
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
-    doc.setTextColor(...mutedText);
-    doc.text(
-      `${stats.unitCount} Kendaraan | ${stats.totalPeople} Orang`,
-      pageWidth - marginX,
-      cursorY,
-      { align: 'right' }
-    );
-    cursorY += 3;
+    if (generalRosterList.length > 0) {
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...slateText);
+      doc.text('Manifest Peserta Rombongan (Umum / Bis / Pesawat)', marginX, cursorY);
 
-    autoTable(doc, {
-      startY: cursorY,
-      margin: { left: marginX, right: marginX },
-      head: [
-        [
-          'No',
-          'Nama Rider / Driver',
-          'Penumpang / Boncenger',
-          'Jenis Kendaraan',
-          'No. Plat',
-          'Keterangan',
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...mutedText);
+      const genSummaryText = [
+        `${combined.general.participantCount} Peserta`,
+        combined.general.groupCount > 0 ? `${combined.general.groupCount} Armada` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+      doc.text(genSummaryText, pageWidth - marginX, cursorY, { align: 'right' });
+      cursorY += 3;
+
+      autoTable(doc, {
+        startY: cursorY,
+        margin: { left: marginX, right: marginX },
+        head: [
+          [
+            'No',
+            'Nama Peserta',
+            'Armada / Penerbangan',
+            'Kursi / Kamar / Kode',
+            'No. HP',
+            'Keterangan',
+          ],
         ],
-      ],
-      body: rosterList.map((r, index) => [
-        { content: String(index + 1), styles: { halign: 'center' } },
-        {
-          content: sanitizePdfText(r.riderName || '-'),
-          styles: { fontStyle: 'bold' },
+        body: generalRosterList.map((r, index) => [
+          { content: String(index + 1), styles: { halign: 'center' } },
+          {
+            content: sanitizePdfText(r.participantName || '-'),
+            styles: { fontStyle: 'bold' },
+          },
+          sanitizePdfText(r.transportGroup || '-'),
+          sanitizePdfText(r.seatOrRoom || '-'),
+          sanitizePdfText(r.phone || '-'),
+          sanitizePdfText(r.notes || '-'),
+        ]),
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 8,
+          cellPadding: 2,
+          lineColor: borderGray,
+          lineWidth: 0.25,
+          textColor: slateText,
         },
-        sanitizePdfText(r.passengerName || '-'),
-        sanitizePdfText(r.vehicleType || '-'),
-        {
-          content: sanitizePdfText(r.plateNumber || '-'),
-          styles: { halign: 'center', fontStyle: 'bold' },
+        headStyles: {
+          fillColor: maroon,
+          textColor: [255, 251, 242],
+          fontStyle: 'bold',
         },
-        sanitizePdfText(r.notes || '-'),
-      ]),
-      theme: 'grid',
-      styles: {
-        font: 'helvetica',
-        fontSize: 8,
-        cellPadding: 2,
-        lineColor: borderGray,
-        lineWidth: 0.25,
-        textColor: slateText,
-      },
-      headStyles: {
-        fillColor: maroon,
-        textColor: [255, 251, 242],
-        fontStyle: 'bold',
-      },
-      columnStyles: {
-        0: { cellWidth: 9 },
-        4: { cellWidth: 24 },
-      },
-    });
+        columnStyles: {
+          0: { cellWidth: 9 },
+          4: { cellWidth: 26 },
+        },
+      });
+
+      cursorY = getLastTableY(doc, cursorY) + 8;
+    }
+
+    if (rosterList.length > 0) {
+      if (cursorY > pageHeight - 45) {
+        doc.addPage();
+        cursorY = 16;
+      }
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(10.5);
+      doc.setTextColor(...slateText);
+      doc.text('Daftar Rombongan & Kendaraan Touring', marginX, cursorY);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.setTextColor(...mutedText);
+      doc.text(
+        `${combined.touring.unitCount} Kendaraan | ${combined.touring.totalPeople} Orang`,
+        pageWidth - marginX,
+        cursorY,
+        { align: 'right' }
+      );
+      cursorY += 3;
+
+      autoTable(doc, {
+        startY: cursorY,
+        margin: { left: marginX, right: marginX },
+        head: [
+          [
+            'No',
+            'Nama Rider / Driver',
+            'Penumpang / Boncenger',
+            'Jenis Kendaraan',
+            'No. Plat',
+            'Keterangan',
+          ],
+        ],
+        body: rosterList.map((r, index) => [
+          { content: String(index + 1), styles: { halign: 'center' } },
+          {
+            content: sanitizePdfText(r.riderName || '-'),
+            styles: { fontStyle: 'bold' },
+          },
+          sanitizePdfText(r.passengerName || '-'),
+          sanitizePdfText(r.vehicleType || '-'),
+          {
+            content: sanitizePdfText(r.plateNumber || '-'),
+            styles: { halign: 'center', fontStyle: 'bold' },
+          },
+          sanitizePdfText(r.notes || '-'),
+        ]),
+        theme: 'grid',
+        styles: {
+          font: 'helvetica',
+          fontSize: 8,
+          cellPadding: 2,
+          lineColor: borderGray,
+          lineWidth: 0.25,
+          textColor: slateText,
+        },
+        headStyles: {
+          fillColor: maroon,
+          textColor: [255, 251, 242],
+          fontStyle: 'bold',
+        },
+        columnStyles: {
+          0: { cellWidth: 9 },
+          4: { cellWidth: 24 },
+        },
+      });
+    }
   }
 
   // Page Footers

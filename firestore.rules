@@ -114,7 +114,7 @@ service cloud.firestore {
         && isNumberInRange(data.finalPerPax, 0, 10000000000)
         && isNumberInRange(data.itemCount, 0, 300)
         && isNumberInRange(data.routeCount, 0, 50)
-        && isNumberInRange(data.rosterCount, 0, 200)
+        && isNumberInRange(data.rosterCount, 0, 300)
         && data.isArchived is bool
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -147,6 +147,7 @@ service cloud.firestore {
           'routes',
           'itineraryDays',
           'roster',
+          'generalRoster',
           'updatedAt'
         ])
         && isValidId(data.ownerId)
@@ -164,6 +165,7 @@ service cloud.firestore {
         && isBoundedMapList(data.routes, 20)
         && isBoundedMapList(data.itineraryDays, 30)
         && isBoundedMapList(data.roster, 100)
+        && (!('generalRoster' in data) || isBoundedMapList(data.generalRoster, 200))
         && data.updatedAt is timestamp;
     }
 
@@ -262,6 +264,7 @@ service cloud.firestore {
             'routes',
             'itineraryDays',
             'roster',
+            'generalRoster',
             'updatedAt'
           ])
           && isTripOwner(tripId);
@@ -327,7 +330,7 @@ service cloud.firestore {
       allow get: if isVerifiedUser()
         && isValidId(userId)
         && userId == request.auth.uid
-        && existing().ownerId == request.auth.uid;
+        && (resource == null || existing().ownerId == request.auth.uid);
 
       allow list: if false;
 

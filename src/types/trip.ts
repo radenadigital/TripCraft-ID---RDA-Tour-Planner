@@ -35,6 +35,15 @@ export interface RosterEntry {
   notes: string;
 }
 
+export interface GeneralRosterEntry {
+  id: string;
+  participantName: string;
+  transportGroup: string;
+  seatOrRoom: string;
+  phone: string;
+  notes: string;
+}
+
 export type RouteDirection = 'departure' | 'return';
 
 export interface TravelRouteOption {
@@ -74,6 +83,7 @@ export interface TripPlanState {
   routes: TravelRouteOption[];
   itinerary: Record<number, ItineraryActivity[]>;
   roster: RosterEntry[];
+  generalRoster?: GeneralRosterEntry[];
 }
 
 export interface TripCalculation {

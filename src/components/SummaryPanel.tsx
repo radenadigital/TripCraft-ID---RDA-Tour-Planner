@@ -4,6 +4,7 @@ import { BusinessProfile, CostCategory, InfoSubTab, NavTab, TripCalculation, Tri
 import {
   addDaysToIsoDate,
   buildWhatsAppSummary,
+  calculateGeneralRosterStats,
   calculateRosterStats,
   CATEGORY_META,
   formatIndoDate,
@@ -581,6 +582,75 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
               </div>
             );
           })()}
+          {/* General Passenger Manifest Preview */}
+          {(state.generalRoster || []).length > 0 && (() => {
+            const genList = state.generalRoster || [];
+            const genStats = calculateGeneralRosterStats(genList);
+            return (
+              <div className="bg-[#FFFDF9] dark:bg-[#290810] rounded-2xl border border-amber-300/75 dark:border-amber-500/25 p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <h3 className="text-base font-bold text-[#4A0B17] dark:text-amber-50">
+                      Manifest Peserta Rombongan (Umum / Bis / Pesawat)
+                    </h3>
+                    <span className="text-xs sm:text-sm font-semibold text-[#7A1326] dark:text-amber-400 tabular-nums">
+                      {genStats.participantCount} Peserta
+                      {genStats.groupCount > 0 ? ` · ${genStats.groupCount} Armada` : ''}
+                    </span>
+                  </div>
+                  {onNavigateTab && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigateTab('roster')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-lg text-xs font-semibold bg-[#F7EEDB] dark:bg-[#3A0A15] text-[#7A1326] dark:text-amber-300 hover:bg-[#EFE1C4] dark:hover:bg-[#4B0E1C] transition-colors cursor-pointer"
+                    >
+                      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Ubah</span>
+                    </button>
+                  )}
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs sm:text-sm border-collapse">
+                    <thead>
+                      <tr className="border-b border-amber-200 dark:border-[#521623] text-stone-600 dark:text-amber-200/75 text-left">
+                        <th className="py-2 pr-3 font-semibold w-8">No</th>
+                        <th className="py-2 px-2 font-semibold">Nama Peserta</th>
+                        <th className="py-2 px-2 font-semibold">Armada / Penerbangan</th>
+                        <th className="py-2 px-2 font-semibold">Kursi / Kamar / Kode</th>
+                        <th className="py-2 px-2 font-semibold">No. HP</th>
+                        <th className="py-2 pl-2 font-semibold">Keterangan</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-amber-200/60 dark:divide-[#521623]/80">
+                      {genList.map((r, idx) => (
+                        <tr key={r.id}>
+                          <td className="py-2.5 pr-3 font-semibold text-stone-500 dark:text-amber-200/65 tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2.5 px-2 font-semibold text-stone-900 dark:text-amber-50 whitespace-nowrap">
+                            {r.participantName || '-'}
+                          </td>
+                          <td className="py-2.5 px-2 text-stone-700 dark:text-amber-100/85">
+                            {r.transportGroup || '-'}
+                          </td>
+                          <td className="py-2.5 px-2 text-[#6E1223] dark:text-amber-300 font-medium tabular-nums">
+                            {r.seatOrRoom || '-'}
+                          </td>
+                          <td className="py-2.5 px-2 text-stone-700 dark:text-amber-100/85 tabular-nums whitespace-nowrap">
+                            {r.phone || '-'}
+                          </td>
+                          <td className="py-2.5 pl-2 text-stone-600 dark:text-amber-200/70">
+                            {r.notes || '-'}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Touring Roster Preview */}
           {(state.roster || []).length > 0 && (() => {
             const rosterList = state.roster;

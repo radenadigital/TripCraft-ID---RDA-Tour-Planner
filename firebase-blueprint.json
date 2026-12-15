@@ -181,6 +181,10 @@
           "type": "array",
           "description": "List of touring vehicle and participant roster entries (max 100)."
         },
+        "generalRoster": {
+          "type": "array",
+          "description": "Optional list of general passenger manifest entries for bus, flight, train, or ferry groups (max 200)."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",

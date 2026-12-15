@@ -9,7 +9,7 @@ import { MobileBottomNav } from './components/MobileBottomNav';
 import { PdfExportModal } from './components/PdfExportModal';
 import { PrintReport } from './components/PrintReport';
 import { ResetModal } from './components/ResetModal';
-import { RosterSection } from './components/RosterSection';
+import { RosterSection, type GeneralTransportPreset } from './components/RosterSection';
 import { SummaryPanel } from './components/SummaryPanel';
 import { TripInfoSection } from './components/TripInfoSection';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
@@ -36,6 +36,7 @@ import {
   BusinessProfile,
   CostCategory,
   CostItem,
+  GeneralRosterEntry,
   InfoSubTab,
   NavTab,
   QuickPreset,
@@ -46,7 +47,7 @@ import {
 import {
   addDaysToIsoDate,
   buildWhatsAppSummary,
-  calculateRosterStats,
+  calculateCombinedRosterStats,
   calculateTripTotals,
   CATEGORY_META,
   getBlankResetState,
@@ -77,6 +78,7 @@ function loadInitialState(): TripPlanState {
         })),
         itinerary: parsed.itinerary ?? base.itinerary,
         roster: parsed.roster ?? base.roster,
+        generalRoster: parsed.generalRoster ?? base.generalRoster ?? [],
       };
       if (merged.tripDate && !merged.tripEndDate) {
         merged.tripEndDate = addDaysToIsoDate(
@@ -316,6 +318,73 @@ export default function App() {
     }));
   }, []);
 
+  const handleAddGeneralRosterItem = useCallback(
+    (preset: GeneralTransportPreset) => {
+      const groupLabel =
+        preset === 'flight'
+          ? 'Pesawat - Kode Penerbangan'
+          : preset === 'train'
+          ? 'Kereta / Travel'
+          : 'Bus 1 - Big Bus 50 Seat';
+      const newEntry: GeneralRosterEntry = {
+        id: uid(),
+        participantName: '',
+        transportGroup: groupLabel,
+        seatOrRoom: '',
+        phone: '',
+        notes: 'Peserta',
+      };
+      setState((prev) => ({
+        ...prev,
+        generalRoster: [...(prev.generalRoster || []), newEntry],
+      }));
+    },
+    []
+  );
+
+  const handleBulkAddGeneralRoster = useCallback(
+    (names: string[], transportGroup: string) => {
+      const maxEntries = 200;
+      setState((prev) => {
+        const current = prev.generalRoster || [];
+        const remaining = Math.max(0, maxEntries - current.length);
+        const batch: GeneralRosterEntry[] = names.slice(0, remaining).map((name) => ({
+          id: uid(),
+          participantName: name.slice(0, 120),
+          transportGroup: transportGroup.slice(0, 140),
+          seatOrRoom: '',
+          phone: '',
+          notes: 'Peserta',
+        }));
+        return {
+          ...prev,
+          generalRoster: [...current, ...batch],
+        };
+      });
+      showToast(`${names.length} nama peserta berhasil ditambahkan ke manifest!`);
+    },
+    [showToast]
+  );
+
+  const handleUpdateGeneralRosterField = useCallback(
+    (id: string, field: keyof GeneralRosterEntry, value: string) => {
+      setState((prev) => ({
+        ...prev,
+        generalRoster: (prev.generalRoster || []).map((row) =>
+          row.id === id ? { ...row, [field]: value } : row
+        ),
+      }));
+    },
+    []
+  );
+
+  const handleRemoveGeneralRosterItem = useCallback((id: string) => {
+    setState((prev) => ({
+      ...prev,
+      generalRoster: (prev.generalRoster || []).filter((row) => row.id !== id),
+    }));
+  }, []);
+
   const handleAddRosterItem = useCallback((vehicleKind: 'R2' | 'R4') => {
     const newEntry: RosterEntry = {
       id: uid(),
@@ -354,7 +423,10 @@ export default function App() {
   }, []);
 
   const handleSyncPaxFromRoster = useCallback(() => {
-    const stats = calculateRosterStats(state.roster || []);
+    const stats = calculateCombinedRosterStats(
+      state.generalRoster,
+      state.roster
+    );
     if (stats.totalPeople < 2) {
       showToast(
         'Minimal terdapat 2 nama pada daftar rombongan untuk disinkronkan.'
@@ -366,7 +438,7 @@ export default function App() {
     showToast(
       `Jumlah peserta diperbarui menjadi ${paying} orang (Total ${stats.totalPeople} orang di daftar).`
     );
-  }, [state.roster, state.freePax, showToast]);
+  }, [state.generalRoster, state.roster, state.freePax, showToast]);
 
   const handleLoadDemo = useCallback(() => {
     setState(getDemoState());
@@ -375,10 +447,17 @@ export default function App() {
   }, [showToast]);
 
   const handleConfirmReset = useCallback(() => {
-    setState(getBlankResetState());
+    const blankState = getBlankResetState();
+    setState(blankState);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(blankState));
+    } catch {
+      // ignore storage quota errors
+    }
     setActiveRecordMeta(null);
+    setInfoSubTab('details');
     setIsResetModalOpen(false);
-    showToast('Semua data berhasil direset ke awal.');
+    showToast('Semua data rencana wisata berhasil dikosongkan.');
   }, [showToast]);
 
   // Archive / History Handlers
@@ -794,7 +873,12 @@ export default function App() {
 
               {activeTab === 'roster' && (
                 <RosterSection
+                  generalRoster={state.generalRoster || []}
                   roster={state.roster || []}
+                  onAddGeneralRosterItem={handleAddGeneralRosterItem}
+                  onBulkAddGeneralRoster={handleBulkAddGeneralRoster}
+                  onUpdateGeneralRosterField={handleUpdateGeneralRosterField}
+                  onRemoveGeneralRosterItem={handleRemoveGeneralRosterItem}
                   onAddRosterItem={handleAddRosterItem}
                   onUpdateRosterField={handleUpdateRosterField}
                   onRemoveRosterItem={handleRemoveRosterItem}
@@ -844,7 +928,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={handleSelectTab}
         itemCount={totalItemCount}
-        rosterCount={(state.roster || []).length}
+        rosterCount={(state.generalRoster || []).length + (state.roster || []).length}
         archiveCount={archiveRecords.length}
       />
 

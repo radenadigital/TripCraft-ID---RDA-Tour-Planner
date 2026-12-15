@@ -30,7 +30,7 @@ export const ResetModal: React.FC<ResetModalProps> = React.memo(
               Reset Semua Rencana Wisata?
             </h4>
             <p className="text-sm text-stone-600 dark:text-amber-100/75 mt-1">
-              Semua rincian biaya dan nama paket yang sedang diisi akan dikosongkan ke pengaturan awal.
+              Semua info paket, rute, jadwal perjalanan, rincian biaya, dan daftar rombongan yang sedang diisi akan dikosongkan menjadi Rp 0.
             </p>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">

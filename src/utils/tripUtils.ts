@@ -2,6 +2,7 @@ import {
   BusinessProfile,
   CostCategory,
   CostItem,
+  GeneralRosterEntry,
   RosterEntry,
   TravelRouteOption,
   TripCalculation,
@@ -266,6 +267,13 @@ export function getDemoState(): TripPlanState {
       { id: uid(), riderName: 'Deni Kurniawan', passengerName: 'Siti Aminah, Rafi (Anak)', vehicleType: 'R4 - Toyota Innova Reborn', plateNumber: 'B 1928 KLM', notes: 'Mobil Logistik & P3K' },
       { id: uid(), riderName: 'Eko Wijaya', passengerName: 'Fajar Nugroho', vehicleType: 'R2 - Honda PCX 160', plateNumber: 'F 3341 ZXC', notes: 'Sweeper (Penutup Barisan)' },
     ],
+    generalRoster: [
+      { id: uid(), participantName: 'Hendra Wijaya', transportGroup: 'Bus 1 - Big Bus 50 Seat', seatOrRoom: 'Kursi 01 / Kamar 201', phone: '0812-3456-7890', notes: 'Tour Leader / Ketua Panitia' },
+      { id: uid(), participantName: 'Nadia Kusuma', transportGroup: 'Bus 1 - Big Bus 50 Seat', seatOrRoom: 'Kursi 02 / Kamar 202', phone: '0813-9876-5432', notes: 'Sekretaris & Absensi Peserta' },
+      { id: uid(), participantName: 'Rahmat Hidayat', transportGroup: 'Bus 1 - Big Bus 50 Seat', seatOrRoom: 'Kursi 05 / Kamar 203', phone: '0815-1122-3344', notes: 'Peserta (Dewasa)' },
+      { id: uid(), participantName: 'Dewi Anggraini', transportGroup: 'Bus 1 - Big Bus 50 Seat', seatOrRoom: 'Kursi 06 / Kamar 203', phone: '0817-2233-4455', notes: 'Peserta · Menu non-pedas' },
+      { id: uid(), participantName: 'Bagas Permana', transportGroup: 'Bus 1 - Big Bus 50 Seat', seatOrRoom: 'Kursi 07 / Kamar 204', phone: '0818-5566-7788', notes: 'Peserta · Tim Dokumentasi' },
+    ],
   };
 }
 
@@ -275,37 +283,30 @@ export function getBlankResetState(): TripPlanState {
     tripDestination: '',
     tripDate: '',
     tripEndDate: '',
-    departureTime: '06:00',
+    departureTime: '',
     returnTime: '',
     tripDays: 1,
     tripNights: 0,
-    payingPax: 20,
-    freePax: 2,
+    payingPax: 2,
+    freePax: 0,
     tripNotes: '',
     commissionType: 'percent',
-    commissionValue: 10,
+    commissionValue: 0,
     contingencyType: 'percent',
-    contingencyValue: 5,
-    roundingMode: '1000',
+    contingencyValue: 0,
+    roundingMode: 'none',
     items: {
-      transport: [
-        { id: uid(), name: 'Sewa Bis / Elf Pariwisata', qty: 1, price: 2500000, mult: 1, multLabel: 'Hari' },
-      ],
+      transport: [],
       accommodation: [],
-      tickets: [
-        { id: uid(), name: 'Tiket Masuk Objek Wisata', qty: 22, price: 50000, mult: 1, multLabel: 'Kali' },
-      ],
-      consumption: [
-        { id: uid(), name: 'Makan Siang Rombongan', qty: 22, price: 35000, mult: 1, multLabel: 'Kali' },
-      ],
+      tickets: [],
+      consumption: [],
     },
     routes: [],
     itinerary: {
-      1: [
-        { id: uid(), time: '06:00', place: 'Kumpul di Titik Keberangkatan', note: 'Absensi peserta & persiapan berangkat' },
-      ],
+      1: [],
     },
     roster: [],
+    generalRoster: [],
   };
 }
 
@@ -339,6 +340,46 @@ export function calculateRosterStats(roster: RosterEntry[]): {
   return {
     unitCount: list.length,
     totalPeople,
+  };
+}
+
+export function calculateGeneralRosterStats(generalRoster?: GeneralRosterEntry[]): {
+  participantCount: number;
+  groupCount: number;
+  rowCount: number;
+} {
+  const list = generalRoster || [];
+  const groups = new Set<string>();
+  let participantCount = 0;
+
+  list.forEach((item) => {
+    if ((item.participantName || '').trim()) {
+      participantCount += 1;
+    }
+    const g = (item.transportGroup || '').trim();
+    if (g && g !== '-') {
+      groups.add(g.toLowerCase());
+    }
+  });
+
+  return {
+    participantCount,
+    groupCount: groups.size,
+    rowCount: list.length,
+  };
+}
+
+export function calculateCombinedRosterStats(
+  generalRoster: GeneralRosterEntry[] | undefined,
+  touringRoster: RosterEntry[] | undefined
+) {
+  const general = calculateGeneralRosterStats(generalRoster);
+  const touring = calculateRosterStats(touringRoster || []);
+  return {
+    general,
+    touring,
+    totalPeople: general.participantCount + touring.totalPeople,
+    totalEntries: general.rowCount + touring.unitCount,
   };
 }
 
