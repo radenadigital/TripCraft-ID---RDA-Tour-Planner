@@ -113,4 +113,8 @@
     page-break-inside: avoid;
     page-break-after: auto;
   }
+  .print-page-break {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
 }

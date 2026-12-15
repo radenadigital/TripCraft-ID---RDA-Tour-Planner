@@ -623,17 +623,38 @@ export function generateTripPdf(
 
   cursorY = sigLineY + 12;
 
-  // Section 5: Touring Roster Table (if present)
+  // Section 5: Touring Roster Table on a dedicated separate page (if present)
   const rosterList = state.roster || [];
   if (rosterList.length > 0) {
-    if (cursorY > pageHeight - 45) {
-      doc.addPage();
-      cursorY = 16;
-    }
+    doc.addPage();
+    cursorY = 14;
 
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setTextColor(...maroon);
+    doc.text('Lampiran Manifest Rombongan & Armada', marginX, cursorY);
+    doc.text('TripCraft ID - RDA Tour Planner', pageWidth - marginX, cursorY, {
+      align: 'right',
+    });
+
+    cursorY += 5.5;
+    doc.setFontSize(13);
+    doc.setTextColor(...slateText);
+    doc.text(
+      sanitizePdfText(state.tripTitle.trim() || 'Rencana Perjalanan Wisata Rombongan'),
+      marginX,
+      cursorY
+    );
+
+    cursorY += 4;
+    doc.setDrawColor(...maroon);
+    doc.setLineWidth(0.5);
+    doc.line(marginX, cursorY, pageWidth - marginX, cursorY);
+
+    cursorY += 7;
     const stats = calculateRosterStats(rosterList);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(10.5);
     doc.setTextColor(...slateText);
     doc.text('Daftar Rombongan & Kendaraan Touring', marginX, cursorY);
 
@@ -646,7 +667,7 @@ export function generateTripPdf(
       cursorY,
       { align: 'right' }
     );
-    cursorY += 2.5;
+    cursorY += 3;
 
     autoTable(doc, {
       startY: cursorY,
