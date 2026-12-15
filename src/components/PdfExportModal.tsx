@@ -1,19 +1,20 @@
 import React, { useEffect } from 'react';
 import { FileDown, Printer, X } from 'lucide-react';
-import { TripCalculation, TripPlanState } from '../types/trip';
+import { BusinessProfile, TripCalculation, TripPlanState } from '../types/trip';
 import { PrintReport } from './PrintReport';
 
 interface PdfExportModalProps {
   open: boolean;
   state: TripPlanState;
   calc: TripCalculation;
+  businessProfile?: BusinessProfile;
   onClose: () => void;
   onDownloadPdf: () => void;
   onPrintBrowser: () => void;
 }
 
 export const PdfExportModal: React.FC<PdfExportModalProps> = React.memo(
-  ({ open, state, calc, onClose, onDownloadPdf, onPrintBrowser }) => {
+  ({ open, state, calc, businessProfile, onClose, onDownloadPdf, onPrintBrowser }) => {
     useEffect(() => {
       if (!open) return;
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -86,7 +87,12 @@ export const PdfExportModal: React.FC<PdfExportModalProps> = React.memo(
 
           {/* Scrollable A4 Document Preview */}
           <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-stone-200/75 dark:bg-[#140307]">
-            <PrintReport state={state} calc={calc} previewMode />
+            <PrintReport
+              state={state}
+              calc={calc}
+              businessProfile={businessProfile}
+              previewMode
+            />
           </div>
         </div>
       </div>

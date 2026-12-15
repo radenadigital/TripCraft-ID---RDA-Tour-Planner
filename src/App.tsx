@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { ArchiveSection } from './components/ArchiveSection';
 import { BudgetItemsSection } from './components/BudgetItemsSection';
+import { BusinessProfileSection } from './components/BusinessProfileSection';
 import { CommissionSection } from './components/CommissionSection';
 import { Header, WorkspaceToolbar } from './components/Header';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -12,6 +13,12 @@ import { RosterSection } from './components/RosterSection';
 import { SummaryPanel } from './components/SummaryPanel';
 import { TripInfoSection } from './components/TripInfoSection';
 import { auth, signInWithGoogle, signOutUser } from './firebase';
+import {
+  loadCloudBusinessProfile,
+  loadLocalBusinessProfile,
+  saveCloudBusinessProfile,
+  saveLocalBusinessProfile,
+} from './services/businessProfileService';
 import {
   clearLocalTrips,
   deleteCloudTrip,
@@ -26,6 +33,7 @@ import {
 } from './services/tripArchiveService';
 import { generateTripPdf } from './utils/pdfExport';
 import {
+  BusinessProfile,
   CostCategory,
   CostItem,
   InfoSubTab,
@@ -107,6 +115,10 @@ export default function App() {
     id: string;
     source: 'cloud' | 'local';
   } | null>(null);
+  const [businessProfile, setBusinessProfile] = useState<BusinessProfile>(() =>
+    loadLocalBusinessProfile()
+  );
+  const [profileBusy, setProfileBusy] = useState(false);
   const [fatalError, setFatalError] = useState<Error | null>(null);
 
   if (fatalError) {
@@ -208,7 +220,23 @@ export default function App() {
   useEffect(() => {
     if (!authReady) return;
     void refreshArchiveList(authUser);
-  }, [authReady, authUser, refreshArchiveList]);
+
+    if (authUser) {
+      void (async () => {
+        try {
+          const cloudProfile = await loadCloudBusinessProfile(authUser.uid);
+          if (cloudProfile) {
+            saveLocalBusinessProfile(cloudProfile);
+            setBusinessProfile(cloudProfile);
+          }
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        }
+      })();
+    } else {
+      setBusinessProfile(loadLocalBusinessProfile());
+    }
+  }, [authReady, authUser, refreshArchiveList, surfaceFirestoreFailure]);
 
   const calc = useMemo(() => calculateTripTotals(state), [state]);
 
@@ -586,8 +614,31 @@ export default function App() {
     }
   }, [authUser, refreshArchiveList, showToast, surfaceFirestoreFailure]);
 
+  const handleSaveBusinessProfile = useCallback(
+    async (nextProfile: BusinessProfile) => {
+      const savedLocal = saveLocalBusinessProfile(nextProfile);
+      setBusinessProfile(savedLocal);
+
+      if (authUser) {
+        setProfileBusy(true);
+        try {
+          const savedCloud = await saveCloudBusinessProfile(authUser.uid, savedLocal);
+          setBusinessProfile(savedCloud);
+          showToast('Profil usaha disimpan & disinkronkan ke cloud!');
+        } catch (err) {
+          surfaceFirestoreFailure(err);
+        } finally {
+          setProfileBusy(false);
+        }
+      } else {
+        showToast('Profil usaha disimpan di perangkat ini.');
+      }
+    },
+    [authUser, showToast, surfaceFirestoreFailure]
+  );
+
   const handleCopyWhatsApp = useCallback(async () => {
-    const text = buildWhatsAppSummary(state, calc);
+    const text = buildWhatsAppSummary(state, calc, businessProfile);
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
@@ -611,17 +662,17 @@ export default function App() {
       showToast('Gagal menyalin teks.');
     }
     document.body.removeChild(textarea);
-  }, [state, calc, showToast]);
+  }, [state, calc, businessProfile, showToast]);
 
   const handleDownloadPdf = useCallback(() => {
     try {
-      const { filename } = generateTripPdf(state, calc);
+      const { filename } = generateTripPdf(state, calc, businessProfile);
       showToast(`File PDF berhasil diunduh (${filename}).`);
     } catch {
       showToast('Gagal membuat file PDF. Membuka pratinjau dokumen...');
       setIsPdfModalOpen(true);
     }
-  }, [state, calc, showToast]);
+  }, [state, calc, businessProfile, showToast]);
 
   const handleOpenPdfModal = useCallback(() => {
     setIsPdfModalOpen(true);
@@ -660,6 +711,8 @@ export default function App() {
           onOpenReset={() => setIsResetModalOpen(true)}
           onQuickSaveArchive={() => void handleSaveToArchive(false)}
           onOpenArchive={() => handleSelectTab('archive')}
+          onOpenSettings={() => handleSelectTab('settings')}
+          isSettingsActive={activeTab === 'settings'}
           archiveCount={archiveRecords.length}
           perPaxPrice={calc.finalPerPax}
           payingPax={calc.payingPax}
@@ -670,6 +723,7 @@ export default function App() {
           <SummaryPanel
             state={state}
             calc={calc}
+            businessProfile={businessProfile}
             variant="full"
             onCopyWhatsApp={handleCopyWhatsApp}
             onExportPdf={handleOpenPdfModal}
@@ -697,6 +751,17 @@ export default function App() {
             onDeleteRecord={(rec) => void handleDeleteRecord(rec)}
             onMigrateLocalToCloud={() => void handleMigrateLocalToCloud()}
             onBackToEditor={() => handleSelectTab('info')}
+          />
+        ) : activeTab === 'settings' ? (
+          <BusinessProfileSection
+            profile={businessProfile}
+            user={authUser}
+            authReady={authReady}
+            isBusy={profileBusy}
+            onSignInGoogle={() => void handleSignInGoogle()}
+            onSaveProfile={(next) => void handleSaveBusinessProfile(next)}
+            onBackToEditor={() => handleSelectTab('info')}
+            onShowToast={showToast}
           />
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -755,6 +820,7 @@ export default function App() {
               <SummaryPanel
                 state={state}
                 calc={calc}
+                businessProfile={businessProfile}
                 variant="sidebar"
                 onCopyWhatsApp={handleCopyWhatsApp}
                 onExportPdf={handleOpenPdfModal}
@@ -794,6 +860,7 @@ export default function App() {
         open={isPdfModalOpen}
         state={state}
         calc={calc}
+        businessProfile={businessProfile}
         onClose={() => setIsPdfModalOpen(false)}
         onDownloadPdf={handleDownloadPdf}
         onPrintBrowser={handlePrintBrowser}
@@ -811,7 +878,11 @@ export default function App() {
       )}
 
       {/* Formal Print-Only PDF Document */}
-      <PrintReport state={state} calc={calc} />
+      <PrintReport
+        state={state}
+        calc={calc}
+        businessProfile={businessProfile}
+      />
     </div>
   );
 }

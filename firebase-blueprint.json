@@ -201,6 +201,113 @@
         "roster",
         "updatedAt"
       ]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Private business/organizer branding, contact details, PIC signature metadata, and payment account settings for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document userId.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "description": "Business or organizer display name.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Short subtitle or slogan shown in reports.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "picName": {
+          "type": "string",
+          "description": "Person in charge / planner signature name.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "picRole": {
+          "type": "string",
+          "description": "Signature role/title label.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "description": "WhatsApp or office phone number.",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "email": {
+          "type": "string",
+          "description": "Business contact email address.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "website": {
+          "type": "string",
+          "description": "Website or social media handle.",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "description": "Office or secretariat street address.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Payment bank name.",
+          "minLength": 0,
+          "maxLength": 80
+        },
+        "bankAccountNumber": {
+          "type": "string",
+          "description": "Payment bank account number.",
+          "minLength": 0,
+          "maxLength": 60
+        },
+        "bankAccountHolder": {
+          "type": "string",
+          "description": "Payment bank account holder name.",
+          "minLength": 0,
+          "maxLength": 120
+        },
+        "footerNote": {
+          "type": "string",
+          "description": "Optional custom footer note for PDF reports.",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the business profile was last saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "tagline",
+        "picName",
+        "picRole",
+        "phone",
+        "email",
+        "website",
+        "address",
+        "bankName",
+        "bankAccountNumber",
+        "bankAccountHolder",
+        "footerNote",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -215,6 +322,12 @@
         "$ref": "#/entities/TripSnapshot"
       },
       "description": "Full structured tour plan state (snapshotId = 'current') protected by Master Gate ownership check against parent TripSummary."
+    },
+    "/businessProfiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/BusinessProfile"
+      },
+      "description": "Owner-restricted business profile and payment account configuration for PDF/WhatsApp branding."
     }
   }
 }

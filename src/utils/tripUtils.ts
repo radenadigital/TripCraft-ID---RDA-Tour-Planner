@@ -1,4 +1,5 @@
 import {
+  BusinessProfile,
   CostCategory,
   CostItem,
   RosterEntry,
@@ -431,7 +432,11 @@ export function formatRouteChain(route: TravelRouteOption): string {
   return stops.join(' → ');
 }
 
-export function buildWhatsAppSummary(state: TripPlanState, calc: TripCalculation): string {
+export function buildWhatsAppSummary(
+  state: TripPlanState,
+  calc: TripCalculation,
+  profile?: BusinessProfile
+): string {
   const title = state.tripTitle.trim() || 'Rencana Wisata Rombongan';
   const dest = state.tripDestination.trim() || '-';
   const tglBerangkatBase = formatIndoDate(state.tripDate, 'full');
@@ -495,6 +500,27 @@ export function buildWhatsAppSummary(state: TripPlanState, calc: TripCalculation
     }
   }
 
+  const businessName =
+    profile?.businessName?.trim() || 'TripCraft ID - RDA Tour Planner';
+  const contactParts = [
+    profile?.phone?.trim() ? `WA: ${profile.phone.trim()}` : '',
+    profile?.website?.trim() || '',
+  ].filter(Boolean);
+  const hasBank = Boolean(
+    profile?.bankName?.trim() || profile?.bankAccountNumber?.trim()
+  );
+  const bankLine = hasBank
+    ? [
+        profile?.bankName?.trim(),
+        profile?.bankAccountNumber?.trim(),
+        profile?.bankAccountHolder?.trim()
+          ? `a.n. ${profile.bankAccountHolder.trim()}`
+          : '',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
+
   return [
     `*${title.toUpperCase()}*`,
     `Tujuan: ${dest}`,
@@ -520,8 +546,9 @@ export function buildWhatsAppSummary(state: TripPlanState, calc: TripCalculation
     ...(state.tripNotes.trim()
       ? ['', '*CATATAN & TITIK KUMPUL:*', state.tripNotes.trim()]
       : []),
+    ...(bankLine ? ['', '*REKENING PEMBAYARAN:*', bankLine] : []),
     ``,
-    `Disusun menggunakan TripCraft ID - RDA Tour Planner`,
+    `Disusun oleh ${businessName}${contactParts.length > 0 ? ` (${contactParts.join(' · ')})` : ''}`,
   ].join('\n');
 }
 

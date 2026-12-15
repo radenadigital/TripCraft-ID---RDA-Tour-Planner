@@ -1,6 +1,6 @@
 export type CostCategory = 'transport' | 'accommodation' | 'tickets' | 'consumption';
 
-export type NavTab = 'info' | 'budget' | 'roster' | 'commission' | 'summary' | 'archive';
+export type NavTab = 'info' | 'budget' | 'roster' | 'commission' | 'summary' | 'archive' | 'settings';
 
 export type ArchiveFilter = 'all' | 'active' | 'archived';
 
@@ -131,5 +131,21 @@ export interface SavedTripRecord {
   createdAtMs: number;
   updatedAtMs: number;
   snapshot?: TripPlanState;
+}
+
+export interface BusinessProfile {
+  businessName: string;
+  tagline: string;
+  picName: string;
+  picRole: string;
+  phone: string;
+  email: string;
+  website: string;
+  address: string;
+  bankName: string;
+  bankAccountNumber: string;
+  bankAccountHolder: string;
+  footerNote: string;
+  logoDataUrl?: string;
 }
 

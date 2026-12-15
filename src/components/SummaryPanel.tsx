@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Calendar, CheckCircle2, Copy, Pencil, Printer, Route } from 'lucide-react';
-import { CostCategory, InfoSubTab, NavTab, TripCalculation, TripPlanState } from '../types/trip';
+import { BusinessProfile, CostCategory, InfoSubTab, NavTab, TripCalculation, TripPlanState } from '../types/trip';
 import {
   addDaysToIsoDate,
   buildWhatsAppSummary,
@@ -14,6 +14,7 @@ import {
 interface SummaryPanelProps {
   state: TripPlanState;
   calc: TripCalculation;
+  businessProfile?: BusinessProfile;
   variant?: 'sidebar' | 'full';
   onCopyWhatsApp: () => void;
   onExportPdf: () => void;
@@ -25,6 +26,7 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
   ({
     state,
     calc,
+    businessProfile,
     variant = 'sidebar',
     onCopyWhatsApp,
     onExportPdf,
@@ -42,7 +44,7 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
           : `Durasi ${state.tripDays} Hari ${state.tripNights} Malam${timeSuffix}`;
 
     const whatsappPreview =
-      variant === 'full' ? buildWhatsAppSummary(state, calc) : '';
+      variant === 'full' ? buildWhatsAppSummary(state, calc, businessProfile) : '';
 
     const categories: CostCategory[] = [
       'transport',

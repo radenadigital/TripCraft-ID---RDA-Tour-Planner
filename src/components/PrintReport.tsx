@@ -1,5 +1,5 @@
 import React from 'react';
-import { CostCategory, TripCalculation, TripPlanState } from '../types/trip';
+import { BusinessProfile, CostCategory, TripCalculation, TripPlanState } from '../types/trip';
 import {
   addDaysToIsoDate,
   calculateRosterStats,
@@ -11,6 +11,7 @@ import {
 interface PrintReportProps {
   state: TripPlanState;
   calc: TripCalculation;
+  businessProfile?: BusinessProfile;
   previewMode?: boolean;
 }
 
@@ -22,9 +23,21 @@ const PRINT_CATEGORIES: { key: CostCategory; title: string }[] = [
 ];
 
 export const PrintReport: React.FC<PrintReportProps> = React.memo(
-  ({ state, calc, previewMode = false }) => {
+  ({ state, calc, businessProfile, previewMode = false }) => {
     const now = new Date();
     const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    const orgName =
+      businessProfile?.businessName?.trim() || 'TripCraft ID - RDA Tour Planner';
+    const orgTagline = businessProfile?.tagline?.trim() || '';
+    const orgContact = [
+      businessProfile?.phone?.trim() || '',
+      businessProfile?.email?.trim() || '',
+      businessProfile?.website?.trim() || '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const orgAddress = businessProfile?.address?.trim() || '';
 
     let rowNum = 1;
     const hasAnyItems = PRINT_CATEGORIES.some(
@@ -47,21 +60,39 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
         {/* Halaman Utama: Proposal & RAB */}
         <div className={pageCardClass}>
           {/* Header Dokumen */}
-          <div className="border-b-2 border-[#7A1326] pb-4 mb-5 flex items-start justify-between">
-            <div>
-              <p className="text-[11px] font-bold text-[#7A1326] mb-1">
-                Rencana Anggaran Biaya (RAB) & Proposal Paket Wisata
-              </p>
-              <h1 className="text-2xl font-extrabold text-slate-900">
-                {state.tripTitle.trim() || 'Rencana Perjalanan Wisata Rombongan'}
-              </h1>
-              <p className="text-sm font-medium text-slate-600 mt-0.5">
-                {state.tripDestination.trim() || 'Destinasi Wisata'}
-              </p>
+          <div className="border-b-2 border-[#7A1326] pb-4 mb-5 flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3 min-w-0">
+              {businessProfile?.logoDataUrl && (
+                <img
+                  src={businessProfile.logoDataUrl}
+                  alt="Logo usaha"
+                  className="w-12 h-12 object-contain shrink-0 rounded"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold text-[#7A1326] mb-1">
+                  Rencana Anggaran Biaya (RAB) & Proposal Paket Wisata
+                </p>
+                <h1 className="text-2xl font-extrabold text-slate-900">
+                  {state.tripTitle.trim() || 'Rencana Perjalanan Wisata Rombongan'}
+                </h1>
+                <p className="text-sm font-medium text-slate-600 mt-0.5">
+                  {state.tripDestination.trim() || 'Destinasi Wisata'}
+                </p>
+                {orgAddress && (
+                  <p className="text-[11px] text-slate-500 mt-0.5">{orgAddress}</p>
+                )}
+              </div>
             </div>
-            <div className="text-right">
-              <p className="text-sm font-extrabold text-[#7A1326]">TripCraft ID - RDA Tour Planner</p>
-              <p className="text-[11px] text-slate-500">
+            <div className="text-right shrink-0">
+              <p className="text-sm font-extrabold text-[#7A1326]">{orgName}</p>
+              {orgTagline && (
+                <p className="text-[11px] text-slate-600">{orgTagline}</p>
+              )}
+              {orgContact && (
+                <p className="text-[10px] text-slate-500">{orgContact}</p>
+              )}
+              <p className="text-[11px] text-slate-500 mt-0.5">
                 Dicetak pada: {formatIndoDate(todayIso, 'full')}
               </p>
             </div>
@@ -370,21 +401,56 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
           {/* Rekapitulasi & Tanda Tangan */}
           <div className="grid grid-cols-12 gap-6 items-start">
             <div className="col-span-7 space-y-3">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                <h3 className="font-bold text-slate-800 mb-1">
-                  Catatan & Ketentuan Paket:
-                </h3>
-                <p className="text-slate-600 leading-relaxed whitespace-pre-line">
-                  {state.tripNotes.trim() ||
-                    'Harga sewaktu-waktu dapat menyesuaikan apabila terjadi perubahan jumlah peserta atau tarif resmi objek wisata.'}
-                </p>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                <div>
+                  <h3 className="font-bold text-slate-800 mb-1">
+                    Catatan & Ketentuan Paket:
+                  </h3>
+                  <p className="text-slate-600 leading-relaxed whitespace-pre-line">
+                    {state.tripNotes.trim() ||
+                      'Harga sewaktu-waktu dapat menyesuaikan apabila terjadi perubahan jumlah peserta atau tarif resmi objek wisata.'}
+                  </p>
+                </div>
+
+                {(businessProfile?.bankName?.trim() ||
+                  businessProfile?.bankAccountNumber?.trim()) && (
+                  <div className="pt-2 border-t border-slate-200">
+                    <p className="font-bold text-[#7A1326]">
+                      Rekening Pembayaran:
+                    </p>
+                    <p className="font-semibold text-slate-800">
+                      {[
+                        businessProfile?.bankName?.trim(),
+                        businessProfile?.bankAccountNumber?.trim(),
+                      ]
+                        .filter(Boolean)
+                        .join(' — ')}
+                      {businessProfile?.bankAccountHolder?.trim()
+                        ? ` (a.n. ${businessProfile.bankAccountHolder.trim()})`
+                        : ''}
+                    </p>
+                  </div>
+                )}
+
+                {businessProfile?.footerNote?.trim() && (
+                  <p className="pt-1.5 border-t border-slate-200 text-slate-600">
+                    {businessProfile.footerNote.trim()}
+                  </p>
+                )}
               </div>
 
               <div className="pt-6 grid grid-cols-2 gap-4 text-center text-xs text-slate-600">
                 <div>
-                  <p className="mb-12">Disusun Oleh,</p>
+                  <p className={businessProfile?.picName?.trim() ? 'mb-9' : 'mb-12'}>
+                    Disusun Oleh,
+                  </p>
+                  {businessProfile?.picName?.trim() && (
+                    <p className="font-bold text-slate-900 mb-0.5">
+                      {businessProfile.picName.trim()}
+                    </p>
+                  )}
                   <p className="font-bold text-slate-800 border-t border-slate-400 pt-1 mx-4">
-                    Ketua Panitia / Tour Planner
+                    {businessProfile?.picRole?.trim() || 'Ketua Panitia / Tour Planner'}
                   </p>
                 </div>
                 <div>
@@ -465,7 +531,7 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-xs font-extrabold text-[#7A1326]">
-                    TripCraft ID - RDA Tour Planner
+                    {orgName}
                   </p>
                   <p className="text-[11px] text-slate-600 tabular-nums">
                     {stats.unitCount} Kendaraan · {stats.totalPeople} Orang

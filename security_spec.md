@@ -7,7 +7,8 @@
 4. `ownerId` and `createdAt` are immutable after creation; `createdAt` and `updatedAt` MUST equal `request.time`.
 5. `/trips/{tripId}/snapshots/{snapshotId}` is ONLY valid when `snapshotId == 'current'`, its `ownerId` matches the parent `/trips/{tripId}` document (checked via `getAfter` on create and `get` on read/update/delete), and its nested arrays (`items.* <= 50`, `routes <= 20`, `itineraryDays <= 30`, `roster <= 100`) are strictly bounded and type-checked.
 6. Unauthenticated users and non-owners receive `PERMISSION_DENIED` on all reads, lists, writes, and deletes.
-7. List queries on `/trips` MUST be constrained by `resource.data.ownerId == request.auth.uid`; list queries on `/trips/{tripId}/snapshots` are disabled (`allow list: if false`).
+7. List queries on `/trips` MUST be constrained by `resource.data.ownerId == request.auth.uid`; list queries on `/trips/{tripId}/snapshots` and `/businessProfiles` are disabled (`allow list: if false`).
+8. `/businessProfiles/{userId}` contains PII (`email`, `phone`, `address`, bank details) and is strictly isolated to the verified user whose `request.auth.uid == userId && resource.data.ownerId == request.auth.uid`. Base64 logo blobs are never stored in Firestore.
 
 ## 2. The "Dirty Dozen" Payloads (Adversarial Cases)
 1. **Unauthenticated Create**: Creating `/trips/trip_1` with `auth == null` -> `PERMISSION_DENIED`.

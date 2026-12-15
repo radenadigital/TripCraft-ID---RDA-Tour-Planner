@@ -272,5 +272,97 @@ service cloud.firestore {
           && isTripOwner(tripId);
       }
     }
+
+    function isValidBusinessProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'businessName',
+          'tagline',
+          'picName',
+          'picRole',
+          'phone',
+          'email',
+          'website',
+          'address',
+          'bankName',
+          'bankAccountNumber',
+          'bankAccountHolder',
+          'footerNote',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'businessName',
+          'tagline',
+          'picName',
+          'picRole',
+          'phone',
+          'email',
+          'website',
+          'address',
+          'bankName',
+          'bankAccountNumber',
+          'bankAccountHolder',
+          'footerNote',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isBoundedString(data.businessName, 0, 120)
+        && isBoundedString(data.tagline, 0, 160)
+        && isBoundedString(data.picName, 0, 120)
+        && isBoundedString(data.picRole, 0, 120)
+        && isBoundedString(data.phone, 0, 40)
+        && isBoundedString(data.email, 0, 120)
+        && isBoundedString(data.website, 0, 160)
+        && isBoundedString(data.address, 0, 300)
+        && isBoundedString(data.bankName, 0, 80)
+        && isBoundedString(data.bankAccountNumber, 0, 60)
+        && isBoundedString(data.bankAccountHolder, 0, 120)
+        && isBoundedString(data.footerNote, 0, 300)
+        && data.updatedAt is timestamp;
+    }
+
+    match /businessProfiles/{userId} {
+      allow get: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidBusinessProfile(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidBusinessProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName',
+          'tagline',
+          'picName',
+          'picRole',
+          'phone',
+          'email',
+          'website',
+          'address',
+          'bankName',
+          'bankAccountNumber',
+          'bankAccountHolder',
+          'footerNote',
+          'updatedAt'
+        ]);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && existing().ownerId == request.auth.uid;
+    }
   }
 }

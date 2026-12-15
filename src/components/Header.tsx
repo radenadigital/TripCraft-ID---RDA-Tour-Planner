@@ -1,5 +1,5 @@
 import React from 'react';
-import { Archive, FileDown, Moon, RotateCcw, Save, Sparkles, Sun } from 'lucide-react';
+import { Archive, Building2, FileDown, Moon, RotateCcw, Save, Settings, Sparkles, Sun } from 'lucide-react';
 import { NavTab } from '../types/trip';
 import { formatRupiah } from '../utils/tripUtils';
 
@@ -73,8 +73,23 @@ export const Header: React.FC<HeaderProps> = React.memo(
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Settings Icon (sm+) + Primary Action */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onSelectTab('settings')}
+              title="Pengaturan Profil Usaha"
+              aria-label="Pengaturan Profil Usaha"
+              aria-current={activeTab === 'settings' ? 'page' : undefined}
+              className={`hidden sm:inline-flex items-center justify-center min-h-[40px] min-w-[40px] px-2.5 rounded-xl border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+                activeTab === 'settings'
+                  ? 'bg-[#7A1326] text-amber-50 border-[#7A1326] dark:bg-amber-500 dark:text-[#28060D] dark:border-amber-400'
+                  : 'bg-[#FFF3DC]/70 dark:bg-[#2F0811] text-[#6E1223] dark:text-amber-200 border-amber-300/80 dark:border-amber-500/30 hover:bg-[#F7EEDB] dark:hover:bg-[#3F0B18]'
+              }`}
+            >
+              <Settings className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+
             <button
               type="button"
               onClick={onExportPdf}
@@ -99,6 +114,8 @@ interface WorkspaceToolbarProps {
   onOpenReset: () => void;
   onQuickSaveArchive: () => void;
   onOpenArchive: () => void;
+  onOpenSettings: () => void;
+  isSettingsActive: boolean;
   archiveCount: number;
   perPaxPrice: number;
   payingPax: number;
@@ -113,6 +130,8 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = React.memo(
     onOpenReset,
     onQuickSaveArchive,
     onOpenArchive,
+    onOpenSettings,
+    isSettingsActive,
     archiveCount,
     perPaxPrice,
     payingPax,
@@ -169,6 +188,22 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = React.memo(
                 ({archiveCount})
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+              isSettingsActive
+                ? 'bg-amber-400 text-[#2E060F] border-amber-300 font-semibold'
+                : 'bg-[#420914]/85 dark:bg-[#2A070F] text-amber-50 border-amber-400/35 hover:bg-[#570D1C] dark:hover:bg-[#3A0B16]'
+            }`}
+          >
+            <Building2
+              className={`w-4 h-4 shrink-0 ${isSettingsActive ? 'text-[#2E060F]' : 'text-amber-300'}`}
+              aria-hidden="true"
+            />
+            <span>Profil Usaha</span>
           </button>
 
           <button

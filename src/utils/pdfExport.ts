@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
 import autoTable, { RowInput } from 'jspdf-autotable';
-import { CostCategory, TripCalculation, TripPlanState } from '../types/trip';
+import { BusinessProfile, CostCategory, TripCalculation, TripPlanState } from '../types/trip';
 import {
   addDaysToIsoDate,
   calculateRosterStats,
@@ -56,7 +56,8 @@ function getLastTableY(doc: jsPDF, fallbackY: number): number {
 
 export function generateTripPdf(
   state: TripPlanState,
-  calc: TripCalculation
+  calc: TripCalculation,
+  profile?: BusinessProfile
 ): { filename: string } {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -80,48 +81,90 @@ export function generateTripPdf(
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
+  const orgName = sanitizePdfText(
+    profile?.businessName?.trim() || 'TripCraft ID - RDA Tour Planner'
+  );
+  const orgTagline = sanitizePdfText(profile?.tagline?.trim() || '');
+  const orgContact = [
+    profile?.phone?.trim() || '',
+    profile?.email?.trim() || '',
+    profile?.website?.trim() || '',
+  ]
+    .map((x) => sanitizePdfText(x))
+    .filter(Boolean)
+    .join(' | ');
+  const orgAddress = sanitizePdfText(profile?.address?.trim() || '');
+
   // Header Block
   let cursorY = 14;
+  let titleLeftX = marginX;
+  let logoBottomY = cursorY;
+
+  if (profile?.logoDataUrl && profile.logoDataUrl.startsWith('data:image/')) {
+    try {
+      const imgType = profile.logoDataUrl.includes('image/jpeg') ? 'JPEG' : 'PNG';
+      doc.addImage(profile.logoDataUrl, imgType, marginX, cursorY - 2, 14, 14);
+      titleLeftX = marginX + 17;
+      logoBottomY = cursorY + 13;
+    } catch {
+      titleLeftX = marginX;
+    }
+  }
+
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9);
   doc.setTextColor(...maroon);
-  doc.text('Rencana Anggaran Biaya (RAB) & Proposal Paket Wisata', marginX, cursorY);
+  doc.text('Rencana Anggaran Biaya (RAB) & Proposal Paket Wisata', titleLeftX, cursorY);
 
-  doc.setFontSize(10);
-  doc.text('TripCraft ID - RDA Tour Planner', pageWidth - marginX, cursorY, {
+  doc.setFontSize(9.5);
+  doc.text(orgName, pageWidth - marginX, cursorY, {
     align: 'right',
   });
 
-  cursorY += 6;
-  doc.setFontSize(16);
+  cursorY += 5.5;
+  doc.setFontSize(15);
   doc.setTextColor(...slateText);
   const titleLines = doc.splitTextToSize(
     sanitizePdfText(state.tripTitle.trim() || 'Rencana Perjalanan Wisata Rombongan'),
-    contentWidth - 46
+    contentWidth - (titleLeftX - marginX) - 52
   );
-  doc.text(titleLines, marginX, cursorY);
+  doc.text(titleLines, titleLeftX, cursorY);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(7.5);
   doc.setTextColor(...mutedText);
+  let rightY = cursorY;
+  if (orgTagline) {
+    doc.text(orgTagline, pageWidth - marginX, rightY, { align: 'right' });
+    rightY += 3.8;
+  }
+  if (orgContact) {
+    doc.text(orgContact, pageWidth - marginX, rightY, { align: 'right' });
+    rightY += 3.8;
+  }
   doc.text(
     `Dicetak: ${sanitizePdfText(formatIndoDate(todayIso, 'full'))}`,
     pageWidth - marginX,
-    cursorY,
+    rightY,
     { align: 'right' }
   );
 
-  cursorY += titleLines.length * 6 + 1;
+  cursorY += titleLines.length * 5.8 + 0.5;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(10);
+  doc.setFontSize(9.5);
   doc.setTextColor(...mutedText);
   doc.text(
     sanitizePdfText(state.tripDestination.trim() || 'Destinasi Wisata'),
-    marginX,
+    titleLeftX,
     cursorY
   );
+  if (orgAddress) {
+    cursorY += 4;
+    doc.setFontSize(7.5);
+    doc.text(orgAddress, titleLeftX, cursorY);
+  }
 
-  cursorY += 4;
+  cursorY = Math.max(cursorY + 3.5, logoBottomY);
   doc.setDrawColor(...maroon);
   doc.setLineWidth(0.7);
   doc.line(marginX, cursorY, pageWidth - marginX, cursorY);
@@ -568,11 +611,33 @@ export function generateTripPdf(
 
   const totalsEndY = getLastTableY(doc, summaryStartY + 35);
 
-  // Notes Box on Left
-  const notesText = sanitizePdfMultiline(
-    state.tripNotes.trim() ||
-      'Harga sewaktu-waktu dapat menyesuaikan apabila terjadi perubahan jumlah peserta atau tarif resmi objek wisata.'
+  // Notes Box on Left (plus optional bank account & footer note)
+  const notesParts: string[] = [
+    sanitizePdfMultiline(
+      state.tripNotes.trim() ||
+        'Harga sewaktu-waktu dapat menyesuaikan apabila terjadi perubahan jumlah peserta atau tarif resmi objek wisata.'
+    ),
+  ];
+  const hasBankInfo = Boolean(
+    profile?.bankName?.trim() || profile?.bankAccountNumber?.trim()
   );
+  if (hasBankInfo) {
+    const bankLine = [
+      profile?.bankName?.trim(),
+      profile?.bankAccountNumber?.trim(),
+      profile?.bankAccountHolder?.trim()
+        ? `a.n. ${profile.bankAccountHolder.trim()}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' - ');
+    notesParts.push(`Rekening Pembayaran: ${sanitizePdfText(bankLine)}`);
+  }
+  if (profile?.footerNote?.trim()) {
+    notesParts.push(sanitizePdfText(profile.footerNote.trim()));
+  }
+
+  const notesText = notesParts.join('\n\n');
   const noteLines = doc.splitTextToSize(notesText, notesW - 6);
   const notesBoxH = Math.max(24, noteLines.length * 4 + 9);
 
@@ -608,15 +673,28 @@ export function generateTripPdf(
   doc.text('Mengetahui / Menyetujui,', sig2Center, cursorY, { align: 'center' });
 
   const sigLineY = cursorY + 14;
+  if (profile?.picName?.trim()) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(...slateText);
+    doc.text(sanitizePdfText(profile.picName.trim()), sig1Center, sigLineY - 1.5, {
+      align: 'center',
+    });
+  }
+
   doc.setDrawColor(148, 163, 184);
   doc.line(sig1Center - 26, sigLineY, sig1Center + 26, sigLineY);
   doc.line(sig2Center - 26, sigLineY, sig2Center + 26, sigLineY);
 
   doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
   doc.setTextColor(...slateText);
-  doc.text('Ketua Panitia / Tour Planner', sig1Center, sigLineY + 4, {
-    align: 'center',
-  });
+  doc.text(
+    sanitizePdfText(profile?.picRole?.trim() || 'Ketua Panitia / Tour Planner'),
+    sig1Center,
+    sigLineY + 4,
+    { align: 'center' }
+  );
   doc.text('Koordinator Rombongan', sig2Center, sigLineY + 4, {
     align: 'center',
   });
@@ -633,7 +711,7 @@ export function generateTripPdf(
     doc.setFontSize(9);
     doc.setTextColor(...maroon);
     doc.text('Lampiran Manifest Rombongan & Armada', marginX, cursorY);
-    doc.text('TripCraft ID - RDA Tour Planner', pageWidth - marginX, cursorY, {
+    doc.text(orgName, pageWidth - marginX, cursorY, {
       align: 'right',
     });
 
@@ -729,7 +807,7 @@ export function generateTripPdf(
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      '@2026 TripCraft ID - RDA Tour Planner - Powered By : Radena Digital',
+      `${orgName} | Powered By TripCraft ID - Radena Digital`,
       marginX,
       pageHeight - 8
     );
