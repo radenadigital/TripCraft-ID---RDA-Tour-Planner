@@ -558,7 +558,7 @@ export function generateTripPdf(
         },
       ],
       [
-        'Komisi / Kas Panitia (+ Pembulatan)',
+        'Panitia/Survey (+ Pembulatan)',
         {
           content: formatRupiah(calc.commissionTotal),
           styles: { halign: 'right', fontStyle: 'bold' },

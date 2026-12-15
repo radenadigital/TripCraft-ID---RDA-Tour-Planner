@@ -14,7 +14,7 @@ const NAV_ITEMS: { id: NavTab; label: string }[] = [
   { id: 'info', label: 'Info Trip' },
   { id: 'budget', label: 'Rincian Biaya' },
   { id: 'roster', label: 'Rombongan' },
-  { id: 'commission', label: 'Komisi' },
+  { id: 'commission', label: 'Panitia/Survey' },
   { id: 'summary', label: 'Ringkasan' },
   { id: 'archive', label: 'Arsip' },
 ];

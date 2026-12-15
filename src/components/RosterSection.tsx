@@ -728,7 +728,7 @@ export const RosterSection: React.FC<RosterSectionProps> = React.memo(
             onClick={onNextStep}
             className="inline-flex items-center gap-2 px-5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold bg-[#7A1326] hover:bg-[#8E182E] dark:bg-amber-500 dark:hover:bg-amber-400 text-amber-50 dark:text-[#28060D] transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ml-auto"
           >
-            <span>Lanjut ke Komisi</span>
+            <span>Lanjut ke Panitia/Survey</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>

@@ -18,7 +18,7 @@ const MOBILE_TABS: {
   { id: 'info', label: 'Info', Icon: Compass },
   { id: 'budget', label: 'Biaya', Icon: Calculator },
   { id: 'roster', label: 'Grup', Icon: Users },
-  { id: 'commission', label: 'Komisi', Icon: Percent },
+  { id: 'commission', label: 'Panitia', Icon: Percent },
   { id: 'summary', label: 'Hasil', Icon: FileText },
   { id: 'archive', label: 'Arsip', Icon: Archive },
 ];

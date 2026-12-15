@@ -2,5 +2,7 @@
   "name": "TripCraft ID",
   "description": "Perencana wisata rombongan dan kalkulator paket tur dengan navigasi terstruktur, mode gelap, serta ekspor WhatsApp dan PDF.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

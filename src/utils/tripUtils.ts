@@ -574,7 +574,7 @@ export function buildWhatsAppSummary(
     `• Penginapan: ${formatRupiah(calc.accommodationTotal)}`,
     `• Tiket Wisata: ${formatRupiah(calc.ticketsTotal)}`,
     `• Konsumsi & Lainnya: ${formatRupiah(calc.consumptionTotal)}`,
-    `• Cadangan & Kas Panitia: ${formatRupiah(calc.contingencyTotal + calc.commissionTotal)}`,
+    `• Panitia/Survey & Cadangan: ${formatRupiah(calc.contingencyTotal + calc.commissionTotal)}`,
     `--------------------------------`,
     `*Total Anggaran: ${formatRupiah(calc.finalGrandTotal)}*`,
     `*Estimasi Biaya per Peserta: ${formatRupiah(calc.finalPerPax)} / orang*`,

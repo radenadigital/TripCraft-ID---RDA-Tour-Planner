@@ -484,7 +484,7 @@ export const PrintReport: React.FC<PrintReportProps> = React.memo(
                   </tr>
                   <tr>
                     <td className="border border-slate-300 px-3 py-2 text-slate-600">
-                      Komisi / Kas Panitia (+ Pembulatan)
+                      Panitia/Survey (+ Pembulatan)
                     </td>
                     <td className="border border-slate-300 px-3 py-2 text-right font-semibold text-slate-800 tabular-nums">
                       {formatRupiah(calc.commissionTotal)}

@@ -65,7 +65,7 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
                 className="inline-flex items-center gap-2 px-4 py-2 min-h-[42px] rounded-xl text-xs sm:text-sm font-semibold bg-[#FFFDF9] hover:bg-[#F7EEDB] text-[#6E1223] border border-amber-300/80 dark:bg-[#290810] dark:hover:bg-[#3A0A15] dark:text-amber-200 dark:border-amber-500/35 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-                <span>Kembali ke Komisi</span>
+                <span>Kembali ke Panitia/Survey</span>
               </button>
             )}
 
@@ -178,7 +178,7 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
               </div>
 
               <div className="flex items-center justify-between text-[#7A1326] dark:text-amber-300 text-xs sm:text-sm">
-                <span>+ Komisi / Kas Panitia</span>
+                <span>+ Panitia/Survey</span>
                 <span className="font-semibold tabular-nums">
                   {formatRupiah(calc.commissionTotal)}
                 </span>
@@ -229,7 +229,7 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
                 <div
                   style={{ width: `${calc.percentages.commissionAndReserve}%` }}
                   className="bg-[#5A0E1D] dark:bg-amber-300"
-                  title="Komisi & Cadangan"
+                  title="Panitia/Survey & Cadangan"
                 />
               </div>
 
@@ -265,7 +265,7 @@ export const SummaryPanel: React.FC<SummaryPanelProps> = React.memo(
                 <div className="flex items-center justify-between col-span-2 pt-1 border-t border-amber-200/60 dark:border-[#521623]">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-[#5A0E1D] dark:bg-amber-300 shrink-0" />
-                    Komisi & Cadangan
+                    Panitia/Survey &amp; Cadangan
                   </span>
                   <span className="font-semibold tabular-nums">
                     {calc.percentages.commissionAndReserve}%

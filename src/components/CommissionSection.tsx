@@ -22,10 +22,10 @@ export const CommissionSection: React.FC<CommissionSectionProps> = React.memo(
   ({ state, calc, onUpdate, onPrevStep, onNextStep }) => {
     const commissionLabel =
       state.commissionType === 'percent'
-        ? 'Besar Komisi (%)'
+        ? 'Besar Biaya Panitia/Survey (%)'
         : state.commissionType === 'per_pax'
-          ? 'Komisi per Peserta (Rp)'
-          : 'Total Komisi Keseluruhan (Rp)';
+          ? 'Biaya Panitia/Survey per Peserta (Rp)'
+          : 'Total Biaya Panitia/Survey (Rp)';
 
     const commissionUnit =
       state.commissionType === 'percent'
@@ -48,19 +48,19 @@ export const CommissionSection: React.FC<CommissionSectionProps> = React.memo(
       >
         <div className="border-b border-amber-200/70 dark:border-[#521623] pb-4">
           <h2 id="heading-commission" className="text-lg font-bold text-[#4A0B17] dark:text-amber-50">
-            04. Komisi Panitia, Dana Cadangan & Pembulatan
+            04. Panitia/Survey, Dana Cadangan &amp; Pembulatan
           </h2>
           <p className="text-sm text-stone-600 dark:text-amber-100/75 mt-1">
-            Atur fee/kas panitia penyelenggara, dana tak terduga lapangan, dan pembulatan biaya per peserta.
+            Atur biaya panitia/survey lapangan, dana tak terduga, dan pembulatan biaya per peserta.
           </p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Komisi Panitia */}
+          {/* Panitia/Survey */}
           <div className="p-4 rounded-xl bg-[#FDF7EC] dark:bg-[#1D050B] border border-amber-200/80 dark:border-[#521623] space-y-4">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-sm font-bold text-[#4A0B17] dark:text-amber-50">
-                Komisi / Kas Panitia
+                Panitia/Survey
               </span>
               <span className="text-sm font-extrabold text-[#7A1326] dark:text-amber-400 tabular-nums">
                 {formatRupiah(calc.commissionBaseTotal)}
@@ -72,7 +72,7 @@ export const CommissionSection: React.FC<CommissionSectionProps> = React.memo(
                 htmlFor="commissionType"
                 className="block text-xs font-semibold text-stone-700 dark:text-amber-100/90 mb-1.5"
               >
-                Metode Hitung Komisi
+                Metode Hitung Panitia/Survey
               </label>
               <select
                 id="commissionType"
@@ -199,7 +199,7 @@ export const CommissionSection: React.FC<CommissionSectionProps> = React.memo(
 
         {calc.roundingSurplus > 0 && (
           <p className="text-xs text-stone-600 dark:text-amber-100/80">
-            Selisih pembulatan masuk ke kas panitia:{' '}
+            Selisih pembulatan masuk ke pos Panitia/Survey:{' '}
             <strong className="text-[#7A1326] dark:text-amber-400 tabular-nums">
               +{formatRupiah(calc.roundingSurplus)}
             </strong>
